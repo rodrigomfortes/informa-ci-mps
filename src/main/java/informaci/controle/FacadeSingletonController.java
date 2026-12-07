@@ -24,6 +24,18 @@ import java.util.UUID;
  * só é conhecido depois que o usuário o escolhe, a instância é criada uma vez
  * por {@link #inicializar} e obtida depois por {@link #getInstancia()}.
  *
+ * <p><strong>Ordem de uso:</strong>
+ * <ol>
+ *   <li>o ponto de entrada escolhe o armazenamento e obtém a
+ *       {@link FabricaDeRepositorios} correspondente;</li>
+ *   <li>chama {@link #inicializar(FabricaDeRepositorios, ServicoDeLog)} uma
+ *       única vez, com a fábrica e o serviço de log ({@link NullLog} quando
+ *       não se quer registro, como nos testes);</li>
+ *   <li>as telas obtêm a mesma instância por {@link #getInstancia()};</li>
+ *   <li>{@link #encerrar()} descarta a instância ao fim da execução (e ao
+ *       fim de cada teste), permitindo uma nova inicialização.</li>
+ * </ol>
+ *
  * <p>Recebe também um {@link ServicoDeLog} e o repassa aos gerentes. A
  * biblioteca de log concreta fica isolada atrás desse contrato (padrão
  * Adapter, ADR-0004) e só é conhecida pelo ponto de entrada.
@@ -48,8 +60,9 @@ public final class FacadeSingletonController {
 
     /**
      * Cria a instância única pedindo à fábrica os repositórios de todas as
-     * entidades (Abstract Factory). A fachada não sabe se eles guardam os dados
-     * em memória ou em arquivo, só que vêm da mesma família.
+     * entidades (Abstract Factory). É a única forma de criar a fachada. A
+     * fachada não sabe se os repositórios guardam os dados em memória ou em
+     * arquivo, só que vêm da mesma família.
      *
      * <p>Se a fábrica falhar ao criar um repositório (por exemplo, um arquivo
      * ilegível), a exceção é propagada e a fachada continua não inicializada,
@@ -68,33 +81,6 @@ public final class FacadeSingletonController {
         exigirNaoInicializada();
         return criarInstancia(fabrica.criarRepositorioDeUsuarios(), fabrica.criarRepositorioDePublicacoes(),
                 fabrica.criarRepositorioDeAcessos(), log);
-    }
-
-    /**
-     * Cria a instância única sem registro de log ({@link NullLog}), por
-     * exemplo nos testes.
-     *
-     * @throws IllegalStateException se a fachada já tiver sido inicializada
-     */
-    public static synchronized FacadeSingletonController inicializar(FabricaDeRepositorios fabrica) {
-        return inicializar(fabrica, new NullLog());
-    }
-
-    /**
-     * Cria a instância única com os repositórios informados.
-     *
-     * <p>Visível só no pacote {@code controle}, para os testes da camada de
-     * negócio que precisam montar a fachada com repositórios específicos. Fora
-     * dele, a única entrada é {@link #inicializar(FabricaDeRepositorios)}, o que
-     * garante que todas as entidades usem a mesma família de armazenamento
-     * (ADR-0003).
-     *
-     * @throws IllegalStateException se a fachada já tiver sido inicializada
-     */
-    static synchronized FacadeSingletonController inicializar(
-            UsuarioRepositorio usuarios, PublicacaoRepositorio publicacoes, RegistroDeAcessoRepositorio acessos) {
-        exigirNaoInicializada();
-        return criarInstancia(usuarios, publicacoes, acessos, new NullLog());
     }
 
     private static void exigirNaoInicializada() {

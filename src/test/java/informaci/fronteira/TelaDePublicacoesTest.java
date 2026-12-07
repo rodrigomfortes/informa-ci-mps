@@ -1,6 +1,7 @@
 package informaci.fronteira;
 
 import informaci.controle.FacadeSingletonController;
+import informaci.controle.NullLog;
 import informaci.entidade.Categoria;
 import informaci.entidade.DadosDaPublicacao;
 import informaci.entidade.Papel;
@@ -27,7 +28,7 @@ class TelaDePublicacoesTest {
 
     @BeforeEach
     void criarFachadaComUmPublicador() {
-        fachada = FacadeSingletonController.inicializar(new FabricaDeRepositoriosEmMemoria());
+        fachada = FacadeSingletonController.inicializar(new FabricaDeRepositoriosEmMemoria(), new NullLog());
         fachada.adicionarUsuario("Coordenação", EMAIL_DO_PUBLICADOR, "coordenacao", "Senha@123", Papel.PUBLICADOR);
     }
 

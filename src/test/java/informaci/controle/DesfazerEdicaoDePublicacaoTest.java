@@ -5,9 +5,7 @@ import informaci.entidade.DadosDaPublicacao;
 import informaci.entidade.Papel;
 import informaci.entidade.Publicacao;
 import informaci.entidade.PublicacaoInvalidaException;
-import informaci.persistencia.PublicacaoRepositorioEmMemoria;
-import informaci.persistencia.RegistroDeAcessoRepositorioEmMemoria;
-import informaci.persistencia.UsuarioRepositorioEmMemoria;
+import informaci.persistencia.FabricaDeRepositoriosEmMemoria;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,8 +29,7 @@ class DesfazerEdicaoDePublicacaoTest {
 
     @BeforeEach
     void inicializarFachada() {
-        fachada = FacadeSingletonController.inicializar(new UsuarioRepositorioEmMemoria(),
-                new PublicacaoRepositorioEmMemoria(), new RegistroDeAcessoRepositorioEmMemoria());
+        fachada = FacadeSingletonController.inicializar(new FabricaDeRepositoriosEmMemoria(), new NullLog());
         fachada.adicionarUsuario("Coordenação", EMAIL, "coordenacao", "Senha@123", Papel.PUBLICADOR);
     }
 
