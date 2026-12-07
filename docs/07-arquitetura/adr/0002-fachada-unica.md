@@ -15,7 +15,7 @@ O armazenamento (memória ou arquivo) só é conhecido depois que o usuário o e
 `FacadeSingletonController`, no pacote `controle`, é a única classe de negócio que a fronteira usa:
 
 - **Facade:** delega a `GerenciadorDeUsuarios` e `GerenciadorDePublicacoes` e combina os dois em `publicar(emailDoAutor, dados)` e em `quantidadeDeEntidadesCadastradas()`, que soma usuários e publicações.
-- **Singleton:** o construtor é privado. A instância é criada uma única vez por `inicializar(usuarios, publicacoes)`, chamado por `Aplicacao` depois da escolha do armazenamento, e obtida por `getInstancia()`. Inicializar duas vezes, ou pedir a instância antes de inicializar, lança `IllegalStateException`. `encerrar()` descarta a instância, ao fim da execução e entre testes.
+- **Singleton:** o construtor é privado. A instância é criada uma única vez por `inicializar(fabrica, log)`, a única forma de criar a fachada, chamada por `Aplicacao` depois da escolha do armazenamento, e obtida por `getInstancia()`. A ordem de uso é: escolher o armazenamento e obter a fábrica; chamar `inicializar` uma vez (os testes passam `NullLog` como log); obter a instância nas telas por `getInstancia()`; e chamar `encerrar()` ao final. Inicializar duas vezes, ou pedir a instância antes de inicializar, lança `IllegalStateException`. `encerrar()` descarta a instância, ao fim da execução e entre testes.
 
 Os gerentes continuam existindo e testáveis isoladamente: a fachada não contém regra de negócio, só coordena.
 

@@ -130,8 +130,6 @@ classDiagram
             -InvocadorDeComandos invocador
             -HistoricoDeEdicaoDePublicacao historicoDeEdicao
             +inicializar(FabricaDeRepositorios fabrica, ServicoDeLog log)$ FacadeSingletonController
-            +inicializar(FabricaDeRepositorios fabrica)$ FacadeSingletonController
-            ~inicializar(UsuarioRepositorio, PublicacaoRepositorio, RegistroDeAcessoRepositorio)$ FacadeSingletonController
             +getInstancia()$ FacadeSingletonController
             +encerrar()$ void
             +adicionarUsuario(nome, email, login, senha, papel) Usuario
