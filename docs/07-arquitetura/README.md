@@ -16,6 +16,7 @@
 | [ADR-0007](adr/0007-command-na-fachada.md) | Command nas operações da fachada | RF01–RF14, NF-MAN-01 |
 | [ADR-0008](adr/0008-observer-auditoria.md) | Observer para avisar o registro de acessos e a auditoria | RF12, RF15, NF-MAN-01 |
 | [ADR-0009](adr/0009-state-situacao-do-usuario.md) | State para a situação do usuário (ativo ou bloqueado) | RF16, NF-MAN-01 |
+| [ADR-0010](adr/0010-strategy-busca-de-publicacoes.md) | Strategy para os critérios de busca de publicações | RF17, NF-MAN-01 |
 
 ## Como cada requisito não funcional é atendido (parcial — Sprints 1 e 2)
 

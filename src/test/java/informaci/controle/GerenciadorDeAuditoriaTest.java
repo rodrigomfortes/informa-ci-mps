@@ -71,7 +71,8 @@ class GerenciadorDeAuditoriaTest {
     void tipos_de_operacao_que_alteram_dados() {
         for (TipoDeOperacao operacao : TipoDeOperacao.values()) {
             boolean consulta = operacao == TipoDeOperacao.CONSULTA_AO_FEED
-                    || operacao == TipoDeOperacao.LISTAGEM_DE_USUARIOS;
+                    || operacao == TipoDeOperacao.LISTAGEM_DE_USUARIOS
+                    || operacao == TipoDeOperacao.BUSCA_DE_PUBLICACOES;
             assertEquals(!consulta, operacao.alteraDados(), operacao.name());
         }
     }

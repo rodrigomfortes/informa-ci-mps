@@ -19,7 +19,8 @@ public enum TipoDeOperacao {
     REMOCAO_DE_PUBLICACAO("Remoção de publicação", true),
     DESFAZER_EDICAO_DE_PUBLICACAO("Desfazer edição de publicação", true),
     BLOQUEIO_DE_USUARIO("Bloqueio de usuário", true),
-    DESBLOQUEIO_DE_USUARIO("Desbloqueio de usuário", true);
+    DESBLOQUEIO_DE_USUARIO("Desbloqueio de usuário", true),
+    BUSCA_DE_PUBLICACOES("Busca de publicações", false);
 
     private final String descricao;
     private final boolean alteraDados;

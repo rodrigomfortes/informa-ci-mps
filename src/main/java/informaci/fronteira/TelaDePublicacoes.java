@@ -1,5 +1,9 @@
 package informaci.fronteira;
 
+import informaci.controle.BuscaPorAutor;
+import informaci.controle.BuscaPorCategoria;
+import informaci.controle.BuscaPorPalavraChave;
+import informaci.controle.EstrategiaDeBusca;
 import informaci.controle.FacadeSingletonController;
 import informaci.controle.NadaParaDesfazerException;
 import informaci.controle.PublicacaoNaoEncontradaException;
@@ -20,7 +24,8 @@ import java.util.Scanner;
 
 /**
  * Interface de console do Módulo de Notícias: publicar, ver o feed, editar e
- * remover publicações (CRUD de {@link Publicacao}) e desfazer a última edição.
+ * remover publicações (CRUD de {@link Publicacao}), desfazer a última edição
+ * e buscar publicações por palavra-chave, categoria ou autor.
  *
  * <p>Como as demais telas, não contém regra de negócio: coleta os dados,
  * repassa à {@link FacadeSingletonController} e traduz as exceções em
@@ -61,6 +66,7 @@ public class TelaDePublicacoes {
             console.escrever("3 - Editar publicação");
             console.escrever("4 - Remover publicação");
             console.escrever("5 - Desfazer última edição");
+            console.escrever("6 - Buscar publicações");
             console.escrever("0 - Voltar");
             switch (console.ler("Opção: ").trim()) {
                 case "1" -> publicar();
@@ -68,6 +74,7 @@ public class TelaDePublicacoes {
                 case "3" -> editar();
                 case "4" -> remover();
                 case "5" -> desfazerUltimaEdicao();
+                case "6" -> buscar();
                 case "0" -> {
                     return;
                 }
@@ -111,6 +118,51 @@ public class TelaDePublicacoes {
         for (int i = 0; i < feed.size(); i++) {
             exibirPublicacao(i + 1, feed.get(i));
         }
+    }
+
+    // ---- Buscar ----
+
+    /**
+     * Pergunta o critério, monta a estratégia de busca correspondente (padrão
+     * Strategy) e exibe as publicações encontradas, na ordem do feed (UC18).
+     */
+    private void buscar() {
+        EstrategiaDeBusca estrategia;
+        try {
+            estrategia = lerCriterioDeBusca();
+        } catch (IllegalArgumentException e) {
+            console.escrever("Busca inválida: " + e.getMessage());
+            return;
+        }
+        if (estrategia == null) {
+            return;
+        }
+        List<Publicacao> encontradas = fachada.buscarPublicacoes(estrategia);
+        if (encontradas.isEmpty()) {
+            console.escrever("Nenhuma publicação encontrada com " + estrategia.getDescricao() + ".");
+            return;
+        }
+        console.escrever("Publicações encontradas com " + estrategia.getDescricao() + ": " + encontradas.size());
+        for (int i = 0; i < encontradas.size(); i++) {
+            exibirPublicacao(i + 1, encontradas.get(i));
+        }
+    }
+
+    /**
+     * @return a estratégia escolhida, ou {@code null} se a opção for inválida
+     * @throws IllegalArgumentException se o valor buscado estiver em branco
+     */
+    private EstrategiaDeBusca lerCriterioDeBusca() {
+        String criterio = console.ler("Buscar por (1 - Palavra-chave, 2 - Categoria, 3 - Autor): ").trim();
+        return switch (criterio) {
+            case "1" -> new BuscaPorPalavraChave(console.ler("Palavra-chave: "));
+            case "2" -> new BuscaPorCategoria(lerCategoria("Categoria (" + opcoesDeCategoria() + "): ", null));
+            case "3" -> new BuscaPorAutor(console.ler("Login do autor: "));
+            default -> {
+                console.escrever("Critério inválido.");
+                yield null;
+            }
+        };
     }
 
     private void exibirPublicacao(int numero, Publicacao publicacao) {
