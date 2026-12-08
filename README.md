@@ -64,7 +64,7 @@ O aviso *"should contain SHALL or MUST"* é esperado: escrevemos em português, 
 | 7. Diagrama de classes de análise | [`docs/05-analise.md`](docs/05-analise.md) |
 | 8. Descrição da interface | [`docs/06-interface/`](docs/06-interface/) |
 | 9. Diagramas de arquitetura | [`docs/07-arquitetura/`](docs/07-arquitetura/) + ADRs em `adr/` |
-| *(novo)* Pacotes, classes de projeto e padrões | [`docs/08-projeto.md`](docs/08-projeto.md) |
+| *(novo)* Pacotes, modelo C4, classes de projeto e padrões | [`docs/08-projeto.md`](docs/08-projeto.md) |
 
 ---
 
@@ -85,7 +85,7 @@ O aviso *"should contain SHALL or MUST"* é esperado: escrevemos em português, 
 │   ├── 05-analise.md             ← classes de análise (ICONIX)
 │   ├── 06-interface/             ← telas
 │   ├── 07-arquitetura/           ← arquitetura e ADRs
-│   ├── 08-projeto.md             ← pacotes, classes de projeto, padrões
+│   ├── 08-projeto.md             ← pacotes, modelo C4, classes de projeto, padrões
 │   └── _modelos/                 ← modelos em branco (requisito, caso de uso)
 ├── openspec/
 │   ├── config.yaml               ← contexto e regras do projeto

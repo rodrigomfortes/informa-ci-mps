@@ -1,6 +1,6 @@
-# Projeto detalhado — pacotes, classes de projeto e padrões
+# Projeto detalhado — modelo C4, classes de projeto e padrões
 
-> Diferente do diagrama de **análise** ([`05-analise.md`](05-analise.md)), que é conceitual e muda pouco, o diagrama de classes de **projeto** reflete o código e é atualizado em toda sprint (ver [cronograma](00-entregas.md)).
+> Diferente do diagrama de **análise** ([`05-analise.md`](05-analise.md)), que é conceitual e muda pouco, o diagrama de classes de **projeto** reflete o código e é atualizado em toda sprint (ver [cronograma](00-entregas.md)). No Projeto Final, o projeto passa a ser descrito pelo **modelo C4**, do sistema inteiro até as classes.
 
 ## 1. Divisão de pacotes
 
@@ -9,17 +9,20 @@ src/main/java/informaci/
 ├── Aplicacao.java         ← ponto de entrada: pergunta o armazenamento (TipoDeArmazenamento),
 │                            obtém a fábrica de repositórios e inicializa a fachada com ela
 ├── fronteira/             ← telas de console (TelaPrincipal, TelaDeUsuarios, TelaDePublicacoes)
-├── controle/              ← fachada única (FacadeSingletonController), gerentes dos casos de uso
-│                            (GerenciadorDeUsuarios, GerenciadorDePublicacoes), contratos dos
-│                            repositórios e da fábrica abstrata (FabricaDeRepositorios) e
+├── controle/              ← fachada única (FacadeSingletonController), comandos e invocador,
+│                            gerentes dos casos de uso, notificador e observadores (acessos e
+│                            auditoria), estratégias de busca, gerador do relatório de acessos,
+│                            contratos dos repositórios, da fábrica abstrata e do log, e
 │                            exceções de regra de negócio
-├── entidade/              ← Usuario, Papel, Publicacao, Categoria, DadosDaPublicacao,
+├── entidade/              ← Usuario e a sua situação (ativa ou bloqueada), Papel, Publicacao e o
+│                            memento, Categoria, registros de acesso e de auditoria,
 │                            validadores (nome, e-mail, login, senha) e exceções de validação
 ├── log/                   ← JulLogAdapter: adapta java.util.logging ao ServicoDeLog do controle
 │                            (infra; padrão Adapter, ADR-0004)
-└── persistencia/          ← implementações dos repositórios (memória e arquivo binário), fábricas
-                             concretas (FabricaDeRepositoriosEmMemoria/EmArquivo),
-                             TipoDeArmazenamento, ArquivoBinario e PersistenciaException
+└── persistencia/          ← repositórios de usuários, publicações, acessos e auditoria (memória e
+                             arquivo binário), fábricas concretas
+                             (FabricaDeRepositoriosEmMemoria/EmArquivo), TipoDeArmazenamento,
+                             ArquivoBinario e PersistenciaException
 src/test/java/informaci/   ← mesma estrutura; testes JUnit por cenário das specs
 ```
 
@@ -29,9 +32,99 @@ src/test/java/informaci/   ← mesma estrutura; testes JUnit por cenário das sp
 | `controle`, `entidade` | `business` (`control`, `model`, `exception`) |
 | `persistencia` | `infra` |
 
-**Regra de dependência:** `fronteira` → `controle` → `entidade` ← `persistencia`. As interfaces `UsuarioRepositorio` e `PublicacaoRepositorio` foram declaradas em `controle`, e não em `persistencia`: assim as regras de negócio não importam nenhuma classe de armazenamento, e é a persistência que depende delas (NF-MAN-01, [ADR-0001](07-arquitetura/adr/0001-persistencia-substituivel.md)). A fronteira conversa apenas com a `FacadeSingletonController` ([ADR-0002](07-arquitetura/adr/0002-fachada-unica.md)). Só `Aplicacao` conhece todas as camadas, porque é ela que escolhe o tipo de armazenamento; quem cria os repositórios concretos são as fábricas ([ADR-0003](07-arquitetura/adr/0003-repository-e-fabrica-de-repositorios.md)).
+**Regra de dependência:** `fronteira` → `controle` → `entidade` ← `persistencia`. As interfaces dos repositórios (`UsuarioRepositorio`, `PublicacaoRepositorio`, `RegistroDeAcessoRepositorio` e `AuditoriaRepositorio`) foram declaradas em `controle`, e não em `persistencia`: assim as regras de negócio não importam nenhuma classe de armazenamento, e é a persistência que depende delas (NF-MAN-01, [ADR-0001](07-arquitetura/adr/0001-persistencia-substituivel.md)). A fronteira conversa apenas com a `FacadeSingletonController` ([ADR-0002](07-arquitetura/adr/0002-fachada-unica.md)). Só `Aplicacao` conhece todas as camadas, porque é ela que escolhe o tipo de armazenamento; quem cria os repositórios concretos são as fábricas ([ADR-0003](07-arquitetura/adr/0003-repository-e-fabrica-de-repositorios.md)).
 
-## 2. Diagrama de classes de projeto
+## 2. Modelo C4
+
+O [modelo C4](https://c4model.com/) descreve o software em quatro níveis de zoom, cada um detalhando uma caixa do nível anterior:
+
+| Nível | Pergunta que responde | Onde |
+|---|---|---|
+| 1. Contexto | Quem usa o Informa CI e para quê? | [2.1](#21-nível-1--contexto) |
+| 2. Contêineres | Que partes executáveis e de dados formam o sistema? | [2.2](#22-nível-2--contêineres) |
+| 3. Componentes | Como a aplicação se divide por dentro? | [2.3](#23-nível-3--componentes) |
+| 4. Código | Quais classes implementam cada componente e quais padrões elas formam? | [seção 3](#3-diagrama-de-classes-de-projeto) |
+
+### 2.1 Nível 1 — Contexto
+
+O Informa CI é um sistema único usado pelos quatro atores do [diagrama de casos de uso](04-casos-de-uso/README.md). Ele não depende de nenhum sistema externo.
+
+```mermaid
+C4Context
+    title Nível 1 — Contexto do Informa CI
+    Person(visitante, "Visitante", "Consulta e busca publicações, sem conta")
+    Person(membro, "Membro do CI", "Aluno ou servidor do Centro de Informática")
+    Person(publicador, "Publicador", "Coordenação, laboratório ou entidade estudantil")
+    Person(admin, "Administrador", "Gerencia as contas dos membros")
+    System(informaci, "Informa CI", "Usuários, Módulo de Notícias, auditoria e relatório de acessos")
+    Rel(visitante, informaci, "Consulta o feed e busca publicações")
+    Rel(membro, informaci, "Consulta o feed e busca publicações")
+    Rel(publicador, informaci, "Publica, edita, remove e desfaz a última edição")
+    Rel(admin, informaci, "Gerencia e bloqueia usuários, consulta a auditoria e gera relatórios")
+    UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")
+```
+
+### 2.2 Nível 2 — Contêineres
+
+Uma única aplicação Java de console, que guarda os dados em memória ou em arquivos binários (escolha feita ao iniciar) e escreve o log e os relatórios em arquivos.
+
+```mermaid
+C4Container
+    title Nível 2 — Contêineres do Informa CI
+    Person(usuario, "Usuário", "Visitante, Membro, Publicador ou Administrador")
+    System_Boundary(sistema, "Informa CI") {
+        Container(app, "Aplicação de console", "Java 21", "Menus de texto, regras de negócio e padrões de projeto")
+        ContainerDb(dados, "Arquivos de dados", "Serialização Java", "usuarios.bin, publicacoes.bin, acessos.bin e auditoria.bin")
+        Container(log, "Arquivo de log", "java.util.logging", "informaci.log")
+        Container(relatorio, "Relatório de acessos", "HTML ou PDF", "relatorio-de-acessos.html ou .pdf")
+    }
+    Rel(usuario, app, "Escolhe opções e digita dados", "terminal")
+    Rel(app, dados, "Lê ao iniciar e grava a cada alteração", "só no armazenamento em arquivo")
+    Rel(app, log, "Registra eventos e falhas")
+    Rel(app, relatorio, "Gera sob demanda")
+    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")
+```
+
+### 2.3 Nível 3 — Componentes
+
+A aplicação é dividida nos pacotes da [seção 1](#1-divisão-de-pacotes), que correspondem às camadas da disciplina (`ui`, `business` e `infra`). A fronteira só conversa com a fachada, e a persistência e o log dependem dos contratos declarados no controle, nunca o contrário.
+
+```mermaid
+C4Component
+    title Nível 3 — Componentes da aplicação de console
+    Person(usuario, "Usuário")
+    Container_Boundary(app, "Aplicação de console") {
+        Component(aplicacao, "Aplicacao", "Ponto de entrada", "Escolhe o armazenamento, cria o log e inicializa a fachada")
+        Component(fronteira, "fronteira", "ui", "Telas de console: principal, usuários e publicações")
+        Component(controle, "controle", "business", "Fachada, comandos, gerentes, observadores, buscas e relatório")
+        Component(entidade, "entidade", "business", "Usuário e situação, publicação e memento, registros e validadores")
+        Component(persistencia, "persistencia", "infra", "Repositórios em memória e em arquivo e as fábricas")
+        Component(logc, "log", "infra", "JulLogAdapter")
+    }
+    ContainerDb(dados, "Arquivos de dados", "Serialização Java")
+    Container(arquivolog, "Arquivo de log", "informaci.log")
+    Rel(usuario, fronteira, "Usa")
+    Rel(aplicacao, fronteira, "Abre a tela principal")
+    Rel(aplicacao, controle, "inicializar(fábrica, log)")
+    Rel(fronteira, controle, "Chama só a fachada")
+    Rel(controle, entidade, "Cria e consulta")
+    Rel(persistencia, controle, "Implementa os repositórios e a fábrica")
+    Rel(logc, controle, "Implementa o ServicoDeLog")
+    Rel(persistencia, dados, "Lê e grava")
+    Rel(logc, arquivolog, "Escreve")
+    UpdateLayoutConfig($c4ShapeInRow="3", $c4BoundaryInRow="1")
+```
+
+| Componente | Responsabilidade | Padrões |
+|---|---|---|
+| `Aplicacao` | Raiz de composição: a única classe que conhece todas as camadas | Cliente do Factory Method e do Singleton |
+| `fronteira` | Coletar dados, chamar a fachada e traduzir exceções em mensagens (NF-USA-01) | Cliente do Facade; escolhe a estratégia de busca |
+| `controle` | Regras de negócio e contratos com a infra | Singleton, Facade, Command, Observer, Strategy, Template Method, Abstract Factory (contrato), Repository (contrato), Adapter (alvo), Memento (zelador) |
+| `entidade` | Dados sempre válidos, validados na construção | State, Memento (originador e memento) |
+| `persistencia` | Guardar e ler as entidades | Repository, Abstract Factory, Factory Method |
+| `log` | Adaptar a biblioteca de log | Adapter |
+
+## 3. Diagrama de classes de projeto
 
 ### Estado atual: Sprint 4 — camadas business e infra separadas (S4.1)
 
@@ -636,7 +729,7 @@ classDiagram
 | `NadaParaDesfazerException` | `DesfazerEdicaoDePublicacaoComando` (RF14) | "Não há edição de publicação para desfazer." |
 | `PersistenciaException` | repositórios em arquivo | Ao gravar: "Falha ao armazenar …". Ao ler, na inicialização: a mensagem é exibida e `Aplicacao` pergunta de novo o armazenamento. Se a gravação falhar, a cópia em memória volta ao estado anterior |
 
-## 3. Padrões de projeto utilizados
+## 4. Padrões de projeto utilizados
 
 Preencha uma linha por padrão aplicado. Cada padrão relevante também tem um ADR.
 
@@ -652,7 +745,7 @@ Preencha uma linha por padrão aplicado. Cada padrão relevante também tem um A
 | Command | S5 | `Comando<R>` (Command: interface com `executar()`); `AdicionarUsuarioComando`, `ListarUsuariosComando`, `EditarUsuarioComando`, `RemoverUsuarioComando`, `PublicarComando`, `ListarFeedComando`, `EditarPublicacaoComando`, `RemoverPublicacaoComando`, `GerarRelatorioDeAcessosComando` e os três comandos de quantidade (comandos concretos); `InvocadorDeComandos` (Invoker); `FacadeSingletonController` (cliente: cria cada comando com os parâmetros recebidos); `GerenciadorDeUsuarios`, `GerenciadorDePublicacoes`, `GerenciadorDeAcessos` (receptores) | Cada operação da camada de negócio vira um objeto que guarda os seus parâmetros e sabe se executar. A fachada deixa de conter a lógica das operações e só monta o comando e o entrega ao invocador; uma operação nova é um comando novo. O comando de edição de publicação é também o ponto onde o estado anterior é guardado para o "desfazer" (Memento) | [ADR-0007](07-arquitetura/adr/0007-command-na-fachada.md) |
 | Memento | S5 | `Publicacao` (Originator: `salvarEstado` e `restaurar`); `MementoDePublicacao` (Memento: guarda título, texto, categoria, data e local, legíveis só no pacote `entidade`); `HistoricoDeEdicaoDePublicacao` (Caretaker: guarda só a última edição); `EditarPublicacaoComando` (pede o memento antes de editar); `DesfazerEdicaoDePublicacaoComando` e `FacadeSingletonController.desfazerUltimaEdicaoDePublicacao` (desfazer) | Permite desfazer a última edição de publicação (RF14) sem que a camada de controle conheça ou copie os campos da publicação: só a própria `Publicacao` cria e lê o estado guardado. Só a última atualização é guardada, como pede a sprint, e uma edição recusada não a substitui | [ADR-0006](07-arquitetura/adr/0006-memento-desfazer-edicao-de-publicacao.md) |
 
-## 4. Rastreabilidade cenário → teste
+## 5. Rastreabilidade cenário → teste
 
 Todo cenário de RF01 a RF04 é verificado por pelo menos um teste automatizado (NF-MAN-02).
 
