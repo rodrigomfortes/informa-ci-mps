@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
 import java.util.Scanner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TelaDePublicacoesTest {
@@ -201,5 +202,59 @@ class TelaDePublicacoesTest {
         assertTrue(saida.contains("Edição desfeita: Mudança de sala"));
         assertTrue(saida.contains("Não há edição de publicação para desfazer."));
         assertEquals("Mudança de sala", fachada.listarFeed().get(0).getTitulo());
+    }
+
+    @Test
+    void deve_buscar_por_palavra_chave() {
+        publicarComunicado("Matrícula");
+        publicarComunicado("Inscrição na maratona");
+
+        String saida = executar("6", "1", "inscricao", "0");
+
+        assertTrue(saida.contains("Publicações encontradas com palavra-chave \"inscricao\": 1"));
+        assertTrue(saida.contains("1. [Comunicado] Inscrição na maratona"));
+        assertFalse(saida.contains("Matrícula"));
+    }
+
+    @Test
+    void deve_buscar_por_categoria() {
+        publicarComunicado("Matrícula");
+
+        String saida = executar("6", "2", "4", "0");
+
+        assertTrue(saida.contains("Publicações encontradas com categoria Comunicado: 1"));
+        assertTrue(saida.contains("1. [Comunicado] Matrícula"));
+    }
+
+    @Test
+    void deve_buscar_por_autor() {
+        publicarComunicado("Matrícula");
+
+        String saida = executar("6", "3", "coordenacao", "0");
+
+        assertTrue(saida.contains("Publicações encontradas com autor coordenacao: 1"));
+    }
+
+    @Test
+    void deve_avisar_quando_a_busca_nao_encontra_nada() {
+        publicarComunicado("Matrícula");
+
+        String saida = executar("6", "1", "python", "0");
+
+        assertTrue(saida.contains("Nenhuma publicação encontrada com palavra-chave \"python\"."));
+    }
+
+    @Test
+    void deve_recusar_busca_com_palavra_chave_em_branco() {
+        String saida = executar("6", "1", "", "0");
+
+        assertTrue(saida.contains("Busca inválida: A palavra-chave da busca é obrigatória."));
+    }
+
+    @Test
+    void deve_recusar_criterio_de_busca_invalido() {
+        String saida = executar("6", "9", "0");
+
+        assertTrue(saida.contains("Critério inválido."));
     }
 }
