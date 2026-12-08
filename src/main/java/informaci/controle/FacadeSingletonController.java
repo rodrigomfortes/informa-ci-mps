@@ -48,6 +48,9 @@ import java.util.UUID;
  * bloqueado); as regras de cada situação ficam nas classes de
  * {@link informaci.entidade.SituacaoDoUsuario}, não aqui.
  *
+ * <p><strong>Strategy:</strong> {@link #buscarPublicacoes} recebe o critério
+ * de busca como uma {@link EstrategiaDeBusca}, escolhida pela tela.
+ *
  * <p>Recebe também um {@link ServicoDeLog} e o repassa aos gerentes. A
  * biblioteca de log concreta fica isolada atrás desse contrato (padrão
  * Adapter, ADR-0004) e só é conhecida pelo ponto de entrada.
@@ -206,6 +209,15 @@ public final class FacadeSingletonController {
 
     public List<Publicacao> listarFeed() {
         return invocador.executar(new ListarFeedComando(publicacoes, notificador));
+    }
+
+    /**
+     * Publicações do feed que atendem ao critério escolhido, na ordem do feed
+     * (UC18). O critério é uma estratégia ({@link BuscaPorPalavraChave},
+     * {@link BuscaPorCategoria} ou {@link BuscaPorAutor}, padrão Strategy).
+     */
+    public List<Publicacao> buscarPublicacoes(EstrategiaDeBusca estrategia) {
+        return invocador.executar(new BuscarPublicacoesComando(publicacoes, notificador, estrategia));
     }
 
     /**
