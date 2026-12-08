@@ -3,6 +3,7 @@ package informaci.fronteira;
 import informaci.entidade.DadosDaPublicacao;
 import informaci.entidade.Categoria;
 import informaci.controle.FacadeSingletonController;
+import informaci.controle.NullLog;
 import informaci.entidade.Papel;
 import informaci.controle.UsuarioRepositorio;
 import informaci.persistencia.FabricaDeRepositoriosEmMemoria;
@@ -34,7 +35,7 @@ class TelaDeUsuariosTest {
             public UsuarioRepositorio criarRepositorioDeUsuarios() {
                 return repositorio;
             }
-        });
+        }, new NullLog());
     }
 
     @AfterEach

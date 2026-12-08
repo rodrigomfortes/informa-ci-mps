@@ -4,6 +4,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.nio.file.Files;
 import informaci.controle.FacadeSingletonController;
+import informaci.controle.NullLog;
 import informaci.entidade.Categoria;
 import informaci.entidade.DadosDaPublicacao;
 import informaci.entidade.Papel;
@@ -25,7 +26,7 @@ class TelaPrincipalTest {
 
     @BeforeEach
     void inicializarFachada() {
-        fachada = FacadeSingletonController.inicializar(new FabricaDeRepositoriosEmMemoria());
+        fachada = FacadeSingletonController.inicializar(new FabricaDeRepositoriosEmMemoria(), new NullLog());
     }
 
     @AfterEach
