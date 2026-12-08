@@ -15,6 +15,7 @@
 | [ADR-0006](adr/0006-memento-desfazer-edicao-de-publicacao.md) | Memento para desfazer a última edição de publicação | RF14, NF-USA-01 |
 | [ADR-0007](adr/0007-command-na-fachada.md) | Command nas operações da fachada | RF01–RF14, NF-MAN-01 |
 | [ADR-0008](adr/0008-observer-auditoria.md) | Observer para avisar o registro de acessos e a auditoria | RF12, RF15, NF-MAN-01 |
+| [ADR-0009](adr/0009-state-situacao-do-usuario.md) | State para a situação do usuário (ativo ou bloqueado) | RF16, NF-MAN-01 |
 
 ## Como cada requisito não funcional é atendido (parcial — Sprints 1 e 2)
 

@@ -91,6 +91,16 @@ class TelaDePublicacoesTest {
     }
 
     @Test
+    void deve_exibir_mensagem_quando_autor_esta_bloqueado() {
+        fachada.bloquearUsuario(fachada.listarUsuarios().get(0).getId());
+
+        String saida = executar("1", EMAIL_DO_PUBLICADOR, "Aviso", "Texto.", "4", "", "", "0");
+
+        assertTrue(saida.contains("Publicação inválida: O usuário coordenacao está bloqueado e não pode publicar."));
+        assertEquals(0, fachada.quantidadeDePublicacoes());
+    }
+
+    @Test
     void deve_exibir_o_feed_da_mais_recente_para_a_mais_antiga() {
         publicarComunicado("Primeira");
         publicarComunicado("Segunda");

@@ -106,13 +106,20 @@ public class Publicacao implements Serializable {
         return new DadosDaPublicacao(titulo, texto, categoria, dataHora, local);
     }
 
-    /** Só quem tem o papel Publicador pode publicar (glossário: Publicador). */
+    /**
+     * Só quem tem o papel Publicador pode publicar (glossário: Publicador), e
+     * só enquanto a conta não estiver bloqueada (UC10, padrão State).
+     */
     private static Usuario validarAutor(Usuario autor) {
         if (autor == null) {
             throw new PublicacaoInvalidaException("O autor da publicação é obrigatório.");
         }
         if (autor.getPapel() != Papel.PUBLICADOR) {
             throw new PublicacaoInvalidaException("Apenas usuários com papel Publicador podem publicar.");
+        }
+        if (!autor.podePublicar()) {
+            throw new PublicacaoInvalidaException(
+                    "O usuário " + autor.getLogin() + " está bloqueado e não pode publicar.");
         }
         return autor;
     }
