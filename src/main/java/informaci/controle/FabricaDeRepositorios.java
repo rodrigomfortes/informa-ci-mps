@@ -31,4 +31,7 @@ public interface FabricaDeRepositorios {
 
     /** Cria o repositório dos registros de acesso desta família de armazenamento. */
     RegistroDeAcessoRepositorio criarRepositorioDeAcessos();
+
+    /** Cria o repositório da auditoria desta família de armazenamento. */
+    AuditoriaRepositorio criarRepositorioDeAuditoria();
 }

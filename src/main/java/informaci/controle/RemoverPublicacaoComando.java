@@ -6,7 +6,8 @@ import informaci.entidade.TipoDeOperacao;
 import java.util.UUID;
 
 /**
- * Comando que remove uma publicação e registra o acesso em nome do autor dela.
+ * Comando que remove uma publicação e avisa os observadores
+ * (acessos e auditoria) em nome do autor dela.
  *
  * <p>Se a última edição guardada para o "desfazer" for desta publicação, ela é
  * esquecida, já que não há mais o que restaurar.
@@ -16,14 +17,14 @@ import java.util.UUID;
 final class RemoverPublicacaoComando implements Comando<Void> {
 
     private final GerenciadorDePublicacoes publicacoes;
-    private final GerenciadorDeAcessos acessos;
+    private final NotificadorDeOperacoes notificador;
     private final HistoricoDeEdicaoDePublicacao historico;
     private final UUID id;
 
-    RemoverPublicacaoComando(GerenciadorDePublicacoes publicacoes, GerenciadorDeAcessos acessos,
+    RemoverPublicacaoComando(GerenciadorDePublicacoes publicacoes, NotificadorDeOperacoes notificador,
             HistoricoDeEdicaoDePublicacao historico, UUID id) {
         this.publicacoes = publicacoes;
-        this.acessos = acessos;
+        this.notificador = notificador;
         this.historico = historico;
         this.id = id;
     }
@@ -33,7 +34,8 @@ final class RemoverPublicacaoComando implements Comando<Void> {
         Publicacao publicacao = publicacoes.buscarPorId(id);
         publicacoes.remover(id);
         historico.descartarSeFor(id);
-        acessos.registrar(TipoDeOperacao.REMOCAO_DE_PUBLICACAO, publicacao.getAutor().getLogin());
+        notificador.notificar(new EventoDeOperacao(TipoDeOperacao.REMOCAO_DE_PUBLICACAO,
+                publicacao.getAutor().getLogin(), "Título: " + publicacao.getTitulo()));
         return null;
     }
 }

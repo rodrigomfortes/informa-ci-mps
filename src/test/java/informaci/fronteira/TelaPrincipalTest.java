@@ -18,6 +18,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TelaPrincipalTest {
@@ -108,5 +109,25 @@ class TelaPrincipalTest {
         String saida = executarGravandoEm(pasta.resolve("inexistente"), "4", "1", "0");
 
         assertTrue(saida.contains("Não foi possível gravar o relatório em"));
+    }
+
+    @Test
+    void deve_exibir_a_auditoria_das_acoes_que_alteram_dados() {
+        fachada.adicionarUsuario("Ana Souza", "ana@academico.ufpb.br", "anasouza", "Senha@123", Papel.MEMBRO);
+        fachada.listarUsuarios();
+
+        String saida = executar("5", "0");
+
+        assertTrue(saida.contains("5 - Auditoria"));
+        assertTrue(saida.contains("Ações registradas na auditoria: 1"));
+        assertTrue(saida.contains(" - Cadastro de usuário - anasouza - Papel: MEMBRO"));
+        assertFalse(saida.contains("Listagem de usuários"));
+    }
+
+    @Test
+    void deve_avisar_quando_a_auditoria_esta_vazia() {
+        String saida = executar("5", "0");
+
+        assertTrue(saida.contains("Nenhuma ação registrada na auditoria."));
     }
 }

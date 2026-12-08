@@ -10,10 +10,13 @@ import java.util.Objects;
 /**
  * Registra os acessos ao sistema (RF12) e calcula as suas estatísticas (RF13).
  *
+ * <p>É um observador do padrão <strong>Observer</strong>: inscrito no
+ * {@link NotificadorDeOperacoes}, registra como acesso cada operação concluída.
+ *
  * <p>Recebe um {@link Clock} para que os testes controlem o horário dos
  * registros.
  */
-public class GerenciadorDeAcessos {
+public class GerenciadorDeAcessos implements ObservadorDeOperacoes {
 
     private final RegistroDeAcessoRepositorio repositorio;
     private final ServicoDeLog log;
@@ -40,6 +43,12 @@ public class GerenciadorDeAcessos {
         } catch (RuntimeException e) {
             log.erro("Não foi possível registrar o acesso " + operacao + ".", e);
         }
+    }
+
+    /** Registra o acesso da operação concluída (padrão Observer). */
+    @Override
+    public void operacaoConcluida(EventoDeOperacao evento) {
+        registrar(evento.operacao(), evento.login());
     }
 
     /** Estatísticas de todos os acessos registrados, calculadas agora. */

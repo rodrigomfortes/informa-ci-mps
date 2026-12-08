@@ -19,13 +19,13 @@ import informaci.entidade.TipoDeOperacao;
 final class DesfazerEdicaoDePublicacaoComando implements Comando<Publicacao> {
 
     private final GerenciadorDePublicacoes publicacoes;
-    private final GerenciadorDeAcessos acessos;
+    private final NotificadorDeOperacoes notificador;
     private final HistoricoDeEdicaoDePublicacao historico;
 
-    DesfazerEdicaoDePublicacaoComando(GerenciadorDePublicacoes publicacoes, GerenciadorDeAcessos acessos,
+    DesfazerEdicaoDePublicacaoComando(GerenciadorDePublicacoes publicacoes, NotificadorDeOperacoes notificador,
             HistoricoDeEdicaoDePublicacao historico) {
         this.publicacoes = publicacoes;
-        this.acessos = acessos;
+        this.notificador = notificador;
         this.historico = historico;
     }
 
@@ -35,7 +35,8 @@ final class DesfazerEdicaoDePublicacaoComando implements Comando<Publicacao> {
                 .orElseThrow(NadaParaDesfazerException::new);
         Publicacao restaurada = publicacoes.restaurar(estadoAnterior);
         historico.descartar();
-        acessos.registrar(TipoDeOperacao.DESFAZER_EDICAO_DE_PUBLICACAO, restaurada.getAutor().getLogin());
+        notificador.notificar(new EventoDeOperacao(TipoDeOperacao.DESFAZER_EDICAO_DE_PUBLICACAO,
+                restaurada.getAutor().getLogin(), "Título: " + restaurada.getTitulo()));
         return restaurada;
     }
 }

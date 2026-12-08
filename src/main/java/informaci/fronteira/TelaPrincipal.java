@@ -2,11 +2,14 @@ package informaci.fronteira;
 
 import informaci.controle.FacadeSingletonController;
 import informaci.controle.FormatoDeRelatorio;
+import informaci.entidade.RegistroDeAuditoria;
 
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Objects;
 import java.util.Scanner;
 
@@ -18,6 +21,7 @@ import java.util.Scanner;
 public class TelaPrincipal {
 
     private static final String NOME_DO_RELATORIO = "relatorio-de-acessos";
+    private static final DateTimeFormatter DATA_E_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final FacadeSingletonController fachada;
     private final Console console;
@@ -57,12 +61,14 @@ public class TelaPrincipal {
             console.escrever("2 - Publicações");
             console.escrever("3 - Quantidade de entidades cadastradas");
             console.escrever("4 - Relatório de acessos");
+            console.escrever("5 - Auditoria");
             console.escrever("0 - Sair");
             switch (console.ler("Opção: ").trim()) {
                 case "1" -> telaDeUsuarios.executar();
                 case "2" -> telaDePublicacoes.executar();
                 case "3" -> exibirQuantidade();
                 case "4" -> gerarRelatorioDeAcessos();
+                case "5" -> exibirAuditoria();
                 case "0" -> {
                     return;
                 }
@@ -100,6 +106,24 @@ public class TelaPrincipal {
                 }
             }
             console.escrever("Formato inválido.");
+        }
+    }
+
+    /** Lista as ações que alteraram dados, da mais antiga para a mais recente (RF15). */
+    private void exibirAuditoria() {
+        List<RegistroDeAuditoria> registros = fachada.listarAuditoria();
+        if (registros.isEmpty()) {
+            console.escrever("Nenhuma ação registrada na auditoria.");
+            return;
+        }
+        console.escrever("Ações registradas na auditoria: " + registros.size());
+        for (RegistroDeAuditoria registro : registros) {
+            StringBuilder linha = new StringBuilder()
+                    .append(DATA_E_HORA.format(registro.momento()))
+                    .append(" - ").append(registro.operacao().getDescricao())
+                    .append(" - ").append(registro.login() == null ? "(sem usuário)" : registro.login());
+            registro.getDetalhe().ifPresent(detalhe -> linha.append(" - ").append(detalhe));
+            console.escrever(linha.toString());
         }
     }
 

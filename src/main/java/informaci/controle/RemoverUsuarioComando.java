@@ -16,14 +16,14 @@ final class RemoverUsuarioComando implements Comando<Void> {
 
     private final GerenciadorDeUsuarios usuarios;
     private final GerenciadorDePublicacoes publicacoes;
-    private final GerenciadorDeAcessos acessos;
+    private final NotificadorDeOperacoes notificador;
     private final UUID id;
 
     RemoverUsuarioComando(GerenciadorDeUsuarios usuarios, GerenciadorDePublicacoes publicacoes,
-            GerenciadorDeAcessos acessos, UUID id) {
+            NotificadorDeOperacoes notificador, UUID id) {
         this.usuarios = usuarios;
         this.publicacoes = publicacoes;
-        this.acessos = acessos;
+        this.notificador = notificador;
         this.id = id;
     }
 
@@ -35,7 +35,7 @@ final class RemoverUsuarioComando implements Comando<Void> {
             throw new UsuarioComPublicacoesException(usuario.getLogin(), publicacoesDoUsuario);
         }
         usuarios.remover(id);
-        acessos.registrar(TipoDeOperacao.REMOCAO_DE_USUARIO, usuario.getLogin());
+        notificador.notificar(new EventoDeOperacao(TipoDeOperacao.REMOCAO_DE_USUARIO, usuario.getLogin()));
         return null;
     }
 }

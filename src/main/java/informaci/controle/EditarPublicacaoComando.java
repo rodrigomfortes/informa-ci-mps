@@ -8,7 +8,7 @@ import informaci.entidade.TipoDeOperacao;
 import java.util.UUID;
 
 /**
- * Comando que edita uma publicação, registra o acesso e guarda o estado
+ * Comando que edita uma publicação, avisa os observadores e guarda o estado
  * anterior para o "desfazer" (padrão Memento).
  *
  * <p>O memento é pedido à publicação antes da edição e só é entregue ao
@@ -20,15 +20,15 @@ import java.util.UUID;
 final class EditarPublicacaoComando implements Comando<Publicacao> {
 
     private final GerenciadorDePublicacoes publicacoes;
-    private final GerenciadorDeAcessos acessos;
+    private final NotificadorDeOperacoes notificador;
     private final HistoricoDeEdicaoDePublicacao historico;
     private final UUID id;
     private final DadosDaPublicacao novosDados;
 
-    EditarPublicacaoComando(GerenciadorDePublicacoes publicacoes, GerenciadorDeAcessos acessos,
+    EditarPublicacaoComando(GerenciadorDePublicacoes publicacoes, NotificadorDeOperacoes notificador,
             HistoricoDeEdicaoDePublicacao historico, UUID id, DadosDaPublicacao novosDados) {
         this.publicacoes = publicacoes;
-        this.acessos = acessos;
+        this.notificador = notificador;
         this.historico = historico;
         this.id = id;
         this.novosDados = novosDados;
@@ -39,7 +39,8 @@ final class EditarPublicacaoComando implements Comando<Publicacao> {
         MementoDePublicacao estadoAnterior = publicacoes.buscarPorId(id).salvarEstado();
         Publicacao editada = publicacoes.editar(id, novosDados);
         historico.guardar(estadoAnterior);
-        acessos.registrar(TipoDeOperacao.EDICAO_DE_PUBLICACAO, editada.getAutor().getLogin());
+        notificador.notificar(new EventoDeOperacao(TipoDeOperacao.EDICAO_DE_PUBLICACAO,
+                editada.getAutor().getLogin(), "Título: " + editada.getTitulo()));
         return editada;
     }
 }
