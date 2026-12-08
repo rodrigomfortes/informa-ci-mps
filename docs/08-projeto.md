@@ -779,19 +779,153 @@ classDiagram
 
 ## 3. Padrões de projeto utilizados
 
-Preencha uma linha por padrão aplicado. Cada padrão relevante também tem um ADR.
+São 12 padrões, cada um com uma cor no [diagrama de classes](#24-nível-4--código-diagrama-de-classes-final) e um ADR com a decisão e as alternativas.
 
-| Padrão | Sprint | Classes participantes (papel no padrão) | Problema que resolve no projeto | ADR |
-|---|---|---|---|---|
-| Singleton | S3 | `FacadeSingletonController` (Singleton: construtor privado, `instancia` estática, `inicializar` e `getInstancia`) | Garante que todas as telas usem os mesmos gerentes e os mesmos dados. Como o armazenamento só é escolhido ao iniciar, a instância é criada por `inicializar` e não de forma preguiçosa | [ADR-0002](07-arquitetura/adr/0002-fachada-unica.md) |
-| Facade | S3 | `FacadeSingletonController` (fachada); `GerenciadorDeUsuarios`, `GerenciadorDePublicacoes` (subsistema); `TelaPrincipal`, `TelaDeUsuarios`, `TelaDePublicacoes` (clientes) | A fronteira depende de uma única classe da camada de negócio, que também combina gerentes quando a operação envolve duas entidades (publicar em nome de um usuário, contar as entidades cadastradas) | [ADR-0002](07-arquitetura/adr/0002-fachada-unica.md) |
-| Repository | S2–S4 | `UsuarioRepositorio`, `PublicacaoRepositorio` (repositório: interface em `business.controle`); `UsuarioRepositorioEmMemoria`, `UsuarioRepositorioEmArquivo`, `PublicacaoRepositorioEmMemoria`, `PublicacaoRepositorioEmArquivo` (implementações em `infra`); `GerenciadorDeUsuarios`, `GerenciadorDePublicacoes` (clientes) | Separa a camada business da infra para as duas entidades: os gerentes salvam, buscam, listam e removem `Usuario` e `Publicacao` como se fosse uma coleção, sem saber se os dados estão em memória ou em arquivo binário | [ADR-0001](07-arquitetura/adr/0001-persistencia-substituivel.md), [ADR-0003](07-arquitetura/adr/0003-repository-e-fabrica-de-repositorios.md) |
-| Abstract Factory | S4 | `FabricaDeRepositorios` (fábrica abstrata, em `business.controle`); `FabricaDeRepositoriosEmMemoria`, `FabricaDeRepositoriosEmArquivo` (fábricas concretas, em `infra`); `UsuarioRepositorio`, `PublicacaoRepositorio`, `RegistroDeAcessoRepositorio` (produtos abstratos); repositórios em memória e em arquivo (produtos concretos); `FacadeSingletonController` (cliente) | Cria juntos os repositórios de todas as entidades com o mesmo tipo de armazenamento, impedindo misturar, por exemplo, usuários em arquivo com publicações em memória. A fachada recebe a fábrica e não conhece nenhum repositório concreto | [ADR-0003](07-arquitetura/adr/0003-repository-e-fabrica-de-repositorios.md) |
-| Factory Method | S4 | `TipoDeArmazenamento` (criador: método abstrato `criarFabrica`); constantes `MEMORIA` e `ARQUIVO` (criadores concretos, cada uma sobrescreve `criarFabrica`); `FabricaDeRepositorios` (produto); `Aplicacao` (cliente) | Seleciona o tipo de repositório a partir da opção escolhida no menu, sem `switch` com `new` concretos em `Aplicacao`. O menu é montado a partir das constantes do enum, então um novo armazenamento só exige uma constante e uma fábrica | [ADR-0003](07-arquitetura/adr/0003-repository-e-fabrica-de-repositorios.md) |
-| Adapter | S4 | `ServicoDeLog` (Target, em `business.controle`); `JulLogAdapter` (Adapter, em `infra.log`); `java.util.logging.Logger` (Adaptee); `GerenciadorDeUsuarios`, `GerenciadorDePublicacoes`, `GerenciadorDeAcessos` (clientes); `NullLog` (implementação nula) | Os gerentes registram eventos de negócio sem conhecer a biblioteca de log: trocar o JUL por outra lib é escrever outro adapter. O log vai para o arquivo `informaci.log`, sem se misturar com os menus do console | [ADR-0004](07-arquitetura/adr/0004-adapter-servico-de-log.md) |
-| Template Method | S4 | `GeradorDeRelatorioDeAcessos` (classe abstrata, em `business.controle`: método-modelo `final` `gerar` e os passos abstratos `iniciarDocumento`, `escreverParagrafo`, `escreverTabela`, `concluirDocumento`); `RelatorioDeAcessosEmHtml`, `RelatorioDeAcessosEmPdf` (classes concretas); `FormatoDeRelatorio` (escolhe o gerador); `FacadeSingletonController` (cliente) | O método-modelo fixa as seções do relatório de estatísticas de acesso e a ordem delas, e as subclasses só decidem como cada parte é escrita no seu formato. Assim HTML e PDF trazem exatamente as mesmas informações, e um formato novo é só uma subclasse nova. As estatísticas são calculadas antes, em `EstatisticasDeAcesso.calcular` | [ADR-0005](07-arquitetura/adr/0005-template-method-relatorio-de-acessos.md) |
-| Command | S5 | `Comando<R>` (Command: interface com `executar()`); `AdicionarUsuarioComando`, `ListarUsuariosComando`, `EditarUsuarioComando`, `RemoverUsuarioComando`, `PublicarComando`, `ListarFeedComando`, `EditarPublicacaoComando`, `RemoverPublicacaoComando`, `GerarRelatorioDeAcessosComando` e os três comandos de quantidade (comandos concretos); `InvocadorDeComandos` (Invoker); `FacadeSingletonController` (cliente: cria cada comando com os parâmetros recebidos); `GerenciadorDeUsuarios`, `GerenciadorDePublicacoes`, `GerenciadorDeAcessos` (receptores) | Cada operação da camada de negócio vira um objeto que guarda os seus parâmetros e sabe se executar. A fachada deixa de conter a lógica das operações e só monta o comando e o entrega ao invocador; uma operação nova é um comando novo. O comando de edição de publicação é também o ponto onde o estado anterior é guardado para o "desfazer" (Memento) | [ADR-0007](07-arquitetura/adr/0007-command-na-fachada.md) |
-| Memento | S5 | `Publicacao` (Originator: `salvarEstado` e `restaurar`); `MementoDePublicacao` (Memento: guarda título, texto, categoria, data e local, legíveis só no pacote `entidade`); `HistoricoDeEdicaoDePublicacao` (Caretaker: guarda só a última edição); `EditarPublicacaoComando` (pede o memento antes de editar); `DesfazerEdicaoDePublicacaoComando` e `FacadeSingletonController.desfazerUltimaEdicaoDePublicacao` (desfazer) | Permite desfazer a última edição de publicação (RF14) sem que a camada de controle conheça ou copie os campos da publicação: só a própria `Publicacao` cria e lê o estado guardado. Só a última atualização é guardada, como pede a sprint, e uma edição recusada não a substitui | [ADR-0006](07-arquitetura/adr/0006-memento-desfazer-edicao-de-publicacao.md) |
+| Padrão | Cor | Sprint | ADR |
+|---|---|---|---|
+| [Singleton](#31-singleton) | Vermelho (com o Facade) | S3 | [ADR-0002](07-arquitetura/adr/0002-fachada-unica.md) |
+| [Facade](#32-facade) | Vermelho (com o Singleton) | S3 | [ADR-0002](07-arquitetura/adr/0002-fachada-unica.md) |
+| [Repository](#33-repository) | Azul | S2–S4 | [ADR-0001](07-arquitetura/adr/0001-persistencia-substituivel.md), [ADR-0003](07-arquitetura/adr/0003-repository-e-fabrica-de-repositorios.md) |
+| [Abstract Factory](#34-abstract-factory) | Verde | S4 | [ADR-0003](07-arquitetura/adr/0003-repository-e-fabrica-de-repositorios.md) |
+| [Factory Method](#35-factory-method) | Roxo claro | S4 | [ADR-0003](07-arquitetura/adr/0003-repository-e-fabrica-de-repositorios.md) |
+| [Adapter](#36-adapter) | Laranja | S4 | [ADR-0004](07-arquitetura/adr/0004-adapter-servico-de-log.md) |
+| [Template Method](#37-template-method) | Amarelo | S4 | [ADR-0005](07-arquitetura/adr/0005-template-method-relatorio-de-acessos.md) |
+| [Command](#38-command) | Azul-piscina | S5 | [ADR-0007](07-arquitetura/adr/0007-command-na-fachada.md) |
+| [Memento](#39-memento) | Rosa | S5 | [ADR-0006](07-arquitetura/adr/0006-memento-desfazer-edicao-de-publicacao.md) |
+| [Observer](#310-observer) | Lilás | Projeto Final | [ADR-0008](07-arquitetura/adr/0008-observer-auditoria.md) |
+| [State](#311-state) | Verde-limão | Projeto Final | [ADR-0009](07-arquitetura/adr/0009-state-situacao-do-usuario.md) |
+| [Strategy](#312-strategy) | Marrom claro | Projeto Final | [ADR-0010](07-arquitetura/adr/0010-strategy-busca-de-publicacoes.md) |
+
+### 3.1 Singleton
+
+- **Cor no diagrama:** Vermelho (com o Facade)
+- **Classes:**
+  - Singleton: `FacadeSingletonController`, com construtor privado, `instancia` estática, `inicializar(fabrica, log)` cria a instância uma única vez, `getInstancia()` a devolve e `encerrar()` a descarta
+  - Clientes: `Aplicacao` (inicializa) e as telas (usam a instância)
+- **Objetivo:** Garantir que todas as telas usem os mesmos gerentes e os mesmos dados. Como o armazenamento só é escolhido ao iniciar, a instância é criada por `inicializar`, e não de forma preguiçosa. A ordem de uso (fábrica → `inicializar` uma vez → `getInstancia` → `encerrar`) está na documentação da classe.
+- **Decisão:** [ADR-0002](07-arquitetura/adr/0002-fachada-unica.md)
+
+### 3.2 Facade
+
+- **Cor no diagrama:** Vermelho (com o Singleton)
+- **Classes:**
+  - Fachada: `FacadeSingletonController`
+  - Subsistema: `GerenciadorDeUsuarios`, `GerenciadorDePublicacoes`, `GerenciadorDeAcessos`, `GerenciadorDeAuditoria`, `InvocadorDeComandos`
+  - Clientes: `TelaPrincipal`, `TelaDeUsuarios`, `TelaDePublicacoes`
+- **Objetivo:** Dar à fronteira um único ponto de entrada para a camada de negócio. As telas não conhecem os gerentes nem os comandos, e operações que envolvem mais de uma entidade (publicar em nome de um usuário, remover usuário sem publicações) ficam combinadas atrás da fachada.
+- **Decisão:** [ADR-0002](07-arquitetura/adr/0002-fachada-unica.md)
+
+### 3.3 Repository
+
+- **Cor no diagrama:** Azul
+- **Classes:**
+  - Repositórios (interfaces, em `controle`): `UsuarioRepositorio`, `PublicacaoRepositorio`, `RegistroDeAcessoRepositorio`, `AuditoriaRepositorio`
+  - Implementações (em `persistencia`): cada uma em memória e em arquivo, por exemplo `UsuarioRepositorioEmMemoria` e `UsuarioRepositorioEmArquivo`; as em arquivo usam `ArquivoBinario`
+  - Clientes: os quatro gerentes
+- **Objetivo:** Separar a camada de negócio do armazenamento: os gerentes salvam, buscam, listam e removem as entidades como se fosse uma coleção, sem saber se os dados estão em memória ou em arquivo binário. Trocar o armazenamento não muda nenhuma regra de negócio (NF-MAN-01).
+- **Decisão:** [ADR-0001](07-arquitetura/adr/0001-persistencia-substituivel.md), [ADR-0003](07-arquitetura/adr/0003-repository-e-fabrica-de-repositorios.md)
+
+### 3.4 Abstract Factory
+
+- **Cor no diagrama:** Verde
+- **Classes:**
+  - Fábrica abstrata: `FabricaDeRepositorios`, com um método de criação por repositório
+  - Fábricas concretas: `FabricaDeRepositoriosEmMemoria`, `FabricaDeRepositoriosEmArquivo`
+  - Produtos: as quatro interfaces de repositório (abstratos) e as suas implementações (concretos)
+  - Cliente: `FacadeSingletonController`
+- **Objetivo:** Criar juntos os repositórios de todas as entidades com o mesmo tipo de armazenamento, impedindo misturar, por exemplo, usuários em arquivo com auditoria em memória. A fachada recebe a fábrica e não conhece nenhum repositório concreto.
+- **Decisão:** [ADR-0003](07-arquitetura/adr/0003-repository-e-fabrica-de-repositorios.md)
+
+### 3.5 Factory Method
+
+- **Cor no diagrama:** Roxo claro
+- **Classes:**
+  - Criador: `TipoDeArmazenamento`, com o método abstrato `criarFabrica(pasta)`
+  - Criadores concretos: as constantes `MEMORIA` e `ARQUIVO`, que sobrescrevem `criarFabrica`
+  - Produto: `FabricaDeRepositorios`
+  - Cliente: `Aplicacao`
+- **Objetivo:** Escolher a família de repositórios a partir da opção do menu sem `switch` com `new` concretos em `Aplicacao`. O menu é montado a partir das constantes, então um armazenamento novo é só uma constante e uma fábrica.
+- **Decisão:** [ADR-0003](07-arquitetura/adr/0003-repository-e-fabrica-de-repositorios.md)
+
+### 3.6 Adapter
+
+- **Cor no diagrama:** Laranja
+- **Classes:**
+  - Alvo: `ServicoDeLog` (em `controle`), com `info`, `aviso` e `erro`
+  - Adaptador: `JulLogAdapter` (em `log`)
+  - Adaptado: `java.util.logging.Logger`
+  - Implementação nula: `NullLog`, usada nos testes
+  - Clientes: os gerentes e o `NotificadorDeOperacoes`
+- **Objetivo:** Registrar eventos de negócio sem que o controle conheça a biblioteca de log. Trocar o JUL por outra biblioteca é escrever outro adaptador. O log vai para `informaci.log`, sem se misturar com os menus.
+- **Decisão:** [ADR-0004](07-arquitetura/adr/0004-adapter-servico-de-log.md)
+
+### 3.7 Template Method
+
+- **Cor no diagrama:** Amarelo
+- **Classes:**
+  - Classe abstrata: `GeradorDeRelatorioDeAcessos`, com o método-modelo `final` `gerar` e os passos abstratos `iniciarDocumento`, `escreverParagrafo`, `escreverTabela` e `concluirDocumento`
+  - Classes concretas: `RelatorioDeAcessosEmHtml`, `RelatorioDeAcessosEmPdf`
+  - Quem escolhe a subclasse: `FormatoDeRelatorio`
+  - Cliente: `GerarRelatorioDeAcessosComando`
+- **Objetivo:** Fixar as seções do relatório de acessos e a ordem delas num só lugar, deixando para as subclasses só a forma de escrever cada parte. HTML e PDF trazem exatamente as mesmas informações, e um formato novo é uma subclasse nova (RF13).
+- **Decisão:** [ADR-0005](07-arquitetura/adr/0005-template-method-relatorio-de-acessos.md)
+
+### 3.8 Command
+
+- **Cor no diagrama:** Azul-piscina
+- **Classes:**
+  - Comando: `Comando<R>`, com `executar()`
+  - Comandos concretos: os 17 comandos, de `AdicionarUsuarioComando` a `BuscarPublicacoesComando`, cada um guardando os seus parâmetros
+  - Invocador: `InvocadorDeComandos`
+  - Cliente: `FacadeSingletonController`, que cria um comando por operação
+  - Receptores: os gerentes
+- **Objetivo:** Transformar cada operação da camada de negócio num objeto que sabe se executar. A fachada deixa de conter a lógica das operações; uma operação nova é um comando novo. Os comandos são também onde o estado anterior é guardado para o desfazer (Memento) e onde os observadores são avisados (Observer).
+- **Decisão:** [ADR-0007](07-arquitetura/adr/0007-command-na-fachada.md)
+
+### 3.9 Memento
+
+- **Cor no diagrama:** Rosa
+- **Classes:**
+  - Originador: `Publicacao`, com `salvarEstado()` e `restaurar(memento)`
+  - Memento: `MementoDePublicacao`, que guarda título, texto, categoria, data e local, legíveis só no pacote `entidade`
+  - Zelador: `HistoricoDeEdicaoDePublicacao`, que guarda só a última edição
+  - Quem usa: `EditarPublicacaoComando` (guarda antes de editar) e `DesfazerEdicaoDePublicacaoComando` (restaura)
+- **Objetivo:** Desfazer a última edição de publicação (RF14) sem que o controle conheça ou copie os campos da publicação: só a própria `Publicacao` cria e lê o estado guardado. Uma edição recusada não substitui a última edição válida.
+- **Decisão:** [ADR-0006](07-arquitetura/adr/0006-memento-desfazer-edicao-de-publicacao.md)
+
+### 3.10 Observer
+
+- **Cor no diagrama:** Lilás
+- **Classes:**
+  - Sujeito: `NotificadorDeOperacoes`, com `inscrever`, `cancelarInscricao` e `notificar`
+  - Observador: `ObservadorDeOperacoes`, com `operacaoConcluida(evento)`
+  - Observadores concretos: `GerenciadorDeAcessos` (registra todo acesso, RF12) e `GerenciadorDeAuditoria` (registra só o que altera dados, RF15)
+  - Evento: `EventoDeOperacao`, com a operação, o login e o detalhe
+  - Quem avisa: cada comando, ao concluir; a fachada inscreve os dois observadores
+- **Objetivo:** Avisar todos os interessados numa operação concluída sem que os comandos os conheçam. A auditoria (UC13) entrou como um segundo observador sem mudar os comandos de novo, e um interessado novo é só mais uma inscrição. A falha de um observador vai para o log e não impede os outros nem a operação.
+- **Decisão:** [ADR-0008](07-arquitetura/adr/0008-observer-auditoria.md)
+
+### 3.11 State
+
+- **Cor no diagrama:** Verde-limão
+- **Classes:**
+  - Contexto: `Usuario`, que guarda a situação e repassa a ela `bloquear()`, `desbloquear()` e `podePublicar()`
+  - Estado: `SituacaoDoUsuario` (interface selada)
+  - Estados concretos: `SituacaoAtiva` e `SituacaoBloqueada`, cada um com uma única instância
+  - Quem usa: `Publicacao` (recusa autor bloqueado), `GerenciadorDeUsuarios` e os comandos de bloquear e desbloquear
+- **Objetivo:** Fazer o comportamento do usuário depender da situação da conta (UC10) sem `if` espalhados: cada situação decide se o bloqueio, o desbloqueio e a publicação são possíveis e qual é a próxima situação. Uma regra nova (como entrar no sistema, quando houver autenticação) é um método a mais nas situações.
+- **Decisão:** [ADR-0009](07-arquitetura/adr/0009-state-situacao-do-usuario.md)
+
+### 3.12 Strategy
+
+- **Cor no diagrama:** Marrom claro
+- **Classes:**
+  - Estratégia: `EstrategiaDeBusca`, com `atende(publicacao)` e `getDescricao()`
+  - Estratégias concretas: `BuscaPorPalavraChave`, `BuscaPorCategoria`, `BuscaPorAutor`
+  - Contexto: `GerenciadorDePublicacoes.buscar(estrategia)`, que filtra o feed
+  - Quem escolhe: `TelaDePublicacoes`, pela opção do usuário; a fachada só repassa
+- **Objetivo:** Buscar publicações por critérios diferentes (UC18) sem um método nem um `switch` por critério. O gerenciador não sabe qual critério está usando, e um critério novo é uma classe nova, sem mudar o gerenciador, a fachada nem os outros critérios.
+- **Decisão:** [ADR-0010](07-arquitetura/adr/0010-strategy-busca-de-publicacoes.md)
 
 ## 4. Tratamento das exceções
 
