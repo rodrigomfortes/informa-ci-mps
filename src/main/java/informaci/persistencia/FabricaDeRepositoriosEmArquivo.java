@@ -1,5 +1,6 @@
 package informaci.persistencia;
 
+import informaci.controle.AuditoriaRepositorio;
 import informaci.controle.FabricaDeRepositorios;
 import informaci.controle.PublicacaoRepositorio;
 import informaci.controle.RegistroDeAcessoRepositorio;
@@ -24,6 +25,9 @@ public class FabricaDeRepositoriosEmArquivo implements FabricaDeRepositorios {
 
     /** Nome do arquivo dos registros de acesso dentro da pasta de dados. */
     public static final String ARQUIVO_DE_ACESSOS = "acessos.bin";
+
+    /** Nome do arquivo da auditoria dentro da pasta de dados. */
+    public static final String ARQUIVO_DE_AUDITORIA = "auditoria.bin";
 
     private final Path pasta;
 
@@ -56,6 +60,18 @@ public class FabricaDeRepositoriosEmArquivo implements FabricaDeRepositorios {
     @Override
     public RegistroDeAcessoRepositorio criarRepositorioDeAcessos() {
         return new RegistroDeAcessoRepositorioEmArquivo(arquivoDeAcessos());
+    }
+
+    /**
+     * @throws PersistenciaException se o arquivo da auditoria existir mas não puder ser lido
+     */
+    @Override
+    public AuditoriaRepositorio criarRepositorioDeAuditoria() {
+        return new AuditoriaRepositorioEmArquivo(arquivoDeAuditoria());
+    }
+
+    public Path arquivoDeAuditoria() {
+        return pasta.resolve(ARQUIVO_DE_AUDITORIA);
     }
 
     public Path arquivoDeAcessos() {

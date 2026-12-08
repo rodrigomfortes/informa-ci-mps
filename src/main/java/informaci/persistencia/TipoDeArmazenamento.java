@@ -33,8 +33,9 @@ public enum TipoDeArmazenamento {
         public String descricao(Path pasta) {
             return "Arquivo binário ("
                     + pasta.resolve(FabricaDeRepositoriosEmArquivo.ARQUIVO_DE_USUARIOS).toAbsolutePath() + ", "
-                    + pasta.resolve(FabricaDeRepositoriosEmArquivo.ARQUIVO_DE_PUBLICACOES).toAbsolutePath() + " e "
-                    + pasta.resolve(FabricaDeRepositoriosEmArquivo.ARQUIVO_DE_ACESSOS).toAbsolutePath() + ")";
+                    + pasta.resolve(FabricaDeRepositoriosEmArquivo.ARQUIVO_DE_PUBLICACOES).toAbsolutePath() + ", "
+                    + pasta.resolve(FabricaDeRepositoriosEmArquivo.ARQUIVO_DE_ACESSOS).toAbsolutePath() + " e "
+                    + pasta.resolve(FabricaDeRepositoriosEmArquivo.ARQUIVO_DE_AUDITORIA).toAbsolutePath() + ")";
         }
 
         @Override

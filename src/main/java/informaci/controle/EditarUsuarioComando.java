@@ -14,15 +14,15 @@ final class EditarUsuarioComando implements Comando<Usuario> {
 
     private final GerenciadorDeUsuarios usuarios;
     private final GerenciadorDePublicacoes publicacoes;
-    private final GerenciadorDeAcessos acessos;
+    private final NotificadorDeOperacoes notificador;
     private final UUID id;
     private final DadosDoUsuario novosDados;
 
     EditarUsuarioComando(GerenciadorDeUsuarios usuarios, GerenciadorDePublicacoes publicacoes,
-            GerenciadorDeAcessos acessos, UUID id, DadosDoUsuario novosDados) {
+            NotificadorDeOperacoes notificador, UUID id, DadosDoUsuario novosDados) {
         this.usuarios = usuarios;
         this.publicacoes = publicacoes;
-        this.acessos = acessos;
+        this.notificador = notificador;
         this.id = id;
         this.novosDados = novosDados;
     }
@@ -31,7 +31,8 @@ final class EditarUsuarioComando implements Comando<Usuario> {
     public Usuario executar() {
         Usuario editado = usuarios.editar(id, novosDados);
         publicacoes.atualizarAutor(editado);
-        acessos.registrar(TipoDeOperacao.EDICAO_DE_USUARIO, editado.getLogin());
+        notificador.notificar(new EventoDeOperacao(TipoDeOperacao.EDICAO_DE_USUARIO,
+                editado.getLogin(), "Papel: " + editado.getPapel()));
         return editado;
     }
 }

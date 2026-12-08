@@ -9,6 +9,7 @@ import informaci.entidade.DadosDaPublicacao;
 import informaci.entidade.Papel;
 import informaci.entidade.Publicacao;
 import informaci.entidade.PublicacaoInvalidaException;
+import informaci.persistencia.AuditoriaRepositorioEmMemoria;
 import informaci.persistencia.FabricaDeRepositoriosEmMemoria;
 import informaci.persistencia.PersistenciaException;
 import informaci.persistencia.PublicacaoRepositorioEmMemoria;
@@ -102,6 +103,11 @@ class FacadeSingletonControllerTest {
             public RegistroDeAcessoRepositorio criarRepositorioDeAcessos() {
                 return new RegistroDeAcessoRepositorioEmMemoria();
             }
+
+            @Override
+            public AuditoriaRepositorio criarRepositorioDeAuditoria() {
+                return new AuditoriaRepositorioEmMemoria();
+            }
         };
 
         FacadeSingletonController criada = FacadeSingletonController.inicializar(fabrica, new NullLog());
@@ -183,6 +189,11 @@ class FacadeSingletonControllerTest {
             @Override
             public RegistroDeAcessoRepositorio criarRepositorioDeAcessos() {
                 return new RegistroDeAcessoRepositorioEmMemoria();
+            }
+
+            @Override
+            public AuditoriaRepositorio criarRepositorioDeAuditoria() {
+                return new AuditoriaRepositorioEmMemoria();
             }
         };
     }

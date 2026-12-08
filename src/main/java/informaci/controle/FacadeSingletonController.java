@@ -4,6 +4,7 @@ import informaci.entidade.DadosDaPublicacao;
 import informaci.entidade.DadosDoUsuario;
 import informaci.entidade.Papel;
 import informaci.entidade.Publicacao;
+import informaci.entidade.RegistroDeAuditoria;
 import informaci.entidade.Usuario;
 
 import java.time.Clock;
@@ -36,6 +37,11 @@ import java.util.UUID;
  *       fim de cada teste), permitindo uma nova inicialização.</li>
  * </ol>
  *
+ * <p><strong>Observer:</strong> cada comando, ao concluir, avisa o
+ * {@link NotificadorDeOperacoes}, que repassa o aviso aos observadores
+ * inscritos aqui: o {@link GerenciadorDeAcessos} (RF12) e o
+ * {@link GerenciadorDeAuditoria} (RF15).
+ *
  * <p>Recebe também um {@link ServicoDeLog} e o repassa aos gerentes. A
  * biblioteca de log concreta fica isolada atrás desse contrato (padrão
  * Adapter, ADR-0004) e só é conhecida pelo ponto de entrada.
@@ -47,15 +53,22 @@ public final class FacadeSingletonController {
     private final GerenciadorDeUsuarios usuarios;
     private final GerenciadorDePublicacoes publicacoes;
     private final GerenciadorDeAcessos acessos;
+    private final GerenciadorDeAuditoria auditoria;
+    private final NotificadorDeOperacoes notificador;
     private final InvocadorDeComandos invocador = new InvocadorDeComandos();
     private final HistoricoDeEdicaoDePublicacao historicoDeEdicao = new HistoricoDeEdicaoDePublicacao();
 
     private FacadeSingletonController(
             UsuarioRepositorio usuarios, PublicacaoRepositorio publicacoes,
-            RegistroDeAcessoRepositorio acessos, ServicoDeLog log) {
+            RegistroDeAcessoRepositorio acessos, AuditoriaRepositorio auditoria, ServicoDeLog log) {
         this.usuarios = new GerenciadorDeUsuarios(usuarios, log);
         this.publicacoes = new GerenciadorDePublicacoes(publicacoes, log);
         this.acessos = new GerenciadorDeAcessos(acessos, log, Clock.systemDefaultZone());
+        this.auditoria = new GerenciadorDeAuditoria(auditoria, log, Clock.systemDefaultZone());
+        // Observer: os comandos avisam o notificador, e ele avisa os interessados.
+        this.notificador = new NotificadorDeOperacoes(log);
+        notificador.inscrever(this.acessos);
+        notificador.inscrever(this.auditoria);
     }
 
     /**
@@ -80,7 +93,7 @@ public final class FacadeSingletonController {
         Objects.requireNonNull(log, "O serviço de log é obrigatório.");
         exigirNaoInicializada();
         return criarInstancia(fabrica.criarRepositorioDeUsuarios(), fabrica.criarRepositorioDePublicacoes(),
-                fabrica.criarRepositorioDeAcessos(), log);
+                fabrica.criarRepositorioDeAcessos(), fabrica.criarRepositorioDeAuditoria(), log);
     }
 
     private static void exigirNaoInicializada() {
@@ -91,11 +104,12 @@ public final class FacadeSingletonController {
 
     private static FacadeSingletonController criarInstancia(
             UsuarioRepositorio usuarios, PublicacaoRepositorio publicacoes,
-            RegistroDeAcessoRepositorio acessos, ServicoDeLog log) {
+            RegistroDeAcessoRepositorio acessos, AuditoriaRepositorio auditoria, ServicoDeLog log) {
         instancia = new FacadeSingletonController(
                 Objects.requireNonNull(usuarios, "O repositório de usuários é obrigatório."),
                 Objects.requireNonNull(publicacoes, "O repositório de publicações é obrigatório."),
                 Objects.requireNonNull(acessos, "O repositório de acessos é obrigatório."),
+                Objects.requireNonNull(auditoria, "O repositório da auditoria é obrigatório."),
                 log);
         return instancia;
     }
@@ -123,11 +137,11 @@ public final class FacadeSingletonController {
     /** @see GerenciadorDeUsuarios#adicionar */
     public Usuario adicionarUsuario(String nome, String email, String login, String senha, Papel papel) {
         return invocador.executar(
-                new AdicionarUsuarioComando(usuarios, acessos, nome, email, login, senha, papel));
+                new AdicionarUsuarioComando(usuarios, notificador, nome, email, login, senha, papel));
     }
 
     public List<Usuario> listarUsuarios() {
-        return invocador.executar(new ListarUsuariosComando(usuarios, acessos));
+        return invocador.executar(new ListarUsuariosComando(usuarios, notificador));
     }
 
     /**
@@ -137,7 +151,7 @@ public final class FacadeSingletonController {
      * @see GerenciadorDeUsuarios#editar
      */
     public Usuario editarUsuario(UUID id, DadosDoUsuario novosDados) {
-        return invocador.executar(new EditarUsuarioComando(usuarios, publicacoes, acessos, id, novosDados));
+        return invocador.executar(new EditarUsuarioComando(usuarios, publicacoes, notificador, id, novosDados));
     }
 
     /**
@@ -147,7 +161,7 @@ public final class FacadeSingletonController {
      * @throws UsuarioNaoEncontradoException  se não houver usuário com essa identidade
      */
     public void removerUsuario(UUID id) {
-        invocador.executar(new RemoverUsuarioComando(usuarios, publicacoes, acessos, id));
+        invocador.executar(new RemoverUsuarioComando(usuarios, publicacoes, notificador, id));
     }
 
     // ---- Publicações ----
@@ -159,11 +173,11 @@ public final class FacadeSingletonController {
      * @see GerenciadorDePublicacoes#publicar
      */
     public Publicacao publicar(String emailDoAutor, DadosDaPublicacao dados) {
-        return invocador.executar(new PublicarComando(usuarios, publicacoes, acessos, emailDoAutor, dados));
+        return invocador.executar(new PublicarComando(usuarios, publicacoes, notificador, emailDoAutor, dados));
     }
 
     public List<Publicacao> listarFeed() {
-        return invocador.executar(new ListarFeedComando(publicacoes, acessos));
+        return invocador.executar(new ListarFeedComando(publicacoes, notificador));
     }
 
     /**
@@ -174,7 +188,7 @@ public final class FacadeSingletonController {
      */
     public Publicacao editarPublicacao(UUID id, DadosDaPublicacao novosDados) {
         return invocador.executar(
-                new EditarPublicacaoComando(publicacoes, acessos, historicoDeEdicao, id, novosDados));
+                new EditarPublicacaoComando(publicacoes, notificador, historicoDeEdicao, id, novosDados));
     }
 
     /**
@@ -187,12 +201,12 @@ public final class FacadeSingletonController {
      * @throws PublicacaoNaoEncontradaException se a publicação não existir mais
      */
     public Publicacao desfazerUltimaEdicaoDePublicacao() {
-        return invocador.executar(new DesfazerEdicaoDePublicacaoComando(publicacoes, acessos, historicoDeEdicao));
+        return invocador.executar(new DesfazerEdicaoDePublicacaoComando(publicacoes, notificador, historicoDeEdicao));
     }
 
     /** @see GerenciadorDePublicacoes#remover */
     public void removerPublicacao(UUID id) {
-        invocador.executar(new RemoverPublicacaoComando(publicacoes, acessos, historicoDeEdicao, id));
+        invocador.executar(new RemoverPublicacaoComando(publicacoes, notificador, historicoDeEdicao, id));
     }
 
     // ---- Relatório de acessos ----
@@ -205,6 +219,17 @@ public final class FacadeSingletonController {
      */
     public byte[] gerarRelatorioDeAcessos(FormatoDeRelatorio formato) {
         return invocador.executar(new GerarRelatorioDeAcessosComando(acessos, formato));
+    }
+
+    // ---- Auditoria ----
+
+    /**
+     * Ações que alteraram dados, da mais antiga para a mais recente (RF15).
+     * Os registros são feitos pelo {@link GerenciadorDeAuditoria}, avisado a
+     * cada operação concluída (padrão Observer).
+     */
+    public List<RegistroDeAuditoria> listarAuditoria() {
+        return invocador.executar(new ListarAuditoriaComando(auditoria));
     }
 
     // ---- Estatísticas ----
