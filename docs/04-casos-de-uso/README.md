@@ -5,7 +5,7 @@
 
 ## 6.1 Diagrama de casos de uso
 
-O diagrama cobre todo o sistema: gerenciamento de usuários, Módulo de Notícias e Achados e Perdidos. Todos os requisitos funcionais definidos (RF01 a RF15) estão ligados a um caso de uso; a tabela de rastreabilidade abaixo mostra qual.
+O diagrama cobre todo o sistema: gerenciamento de usuários, Módulo de Notícias e Achados e Perdidos. Todos os requisitos funcionais definidos (RF01 a RF16) estão ligados a um caso de uso; a tabela de rastreabilidade abaixo mostra qual.
 
 O diagrama usa Mermaid, que o GitHub desenha direto na página. A versão em UML formal (PlantUML) está em [`casos-de-uso.puml`](casos-de-uso.puml).
 
@@ -115,7 +115,7 @@ Os 3 casos de uso mais relevantes, um do gerenciamento de usuários e dois da en
 | UC07 Editar perfil | Membro do CI | — | Visão §2.3; a especificar |
 | UC08 Alterar senha | Membro do CI | — | Visão §2.3; a especificar |
 | UC09 Excluir própria conta | Membro do CI | — | Visão §2.3; a especificar |
-| UC10 Bloquear ou desbloquear usuário | Administrador | — | Visão §2.3; a especificar |
+| UC10 Bloquear ou desbloquear usuário | Administrador | RF16, RF15 | Implementado (Projeto Final) |
 | UC11 Alterar papel | Administrador | — | Visão §2.3; a especificar |
 | UC12 Remover usuário | Administrador | RF11, NF-CON-01 | Implementado (Entrega 2); registrado na auditoria (UC13) |
 | UC13 Registrar ação na auditoria | Administrador | RF15, NF-SEG-02 | Implementado (Projeto Final) |
