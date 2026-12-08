@@ -3,8 +3,9 @@ package informaci.entidade;
 /**
  * Operação do sistema que conta como um acesso (RF12).
  *
- * <p>As operações que alteram dados (cadastrar, editar, remover, publicar e
- * desfazer) também entram na auditoria (RF15); as consultas não.
+ * <p>As operações que alteram dados (cadastrar, editar, remover, publicar,
+ * desfazer, bloquear e desbloquear) também entram na auditoria (RF15); as
+ * consultas não.
  */
 public enum TipoDeOperacao {
 
@@ -16,7 +17,9 @@ public enum TipoDeOperacao {
     CONSULTA_AO_FEED("Consulta ao feed", false),
     EDICAO_DE_PUBLICACAO("Edição de publicação", true),
     REMOCAO_DE_PUBLICACAO("Remoção de publicação", true),
-    DESFAZER_EDICAO_DE_PUBLICACAO("Desfazer edição de publicação", true);
+    DESFAZER_EDICAO_DE_PUBLICACAO("Desfazer edição de publicação", true),
+    BLOQUEIO_DE_USUARIO("Bloqueio de usuário", true),
+    DESBLOQUEIO_DE_USUARIO("Desbloqueio de usuário", true);
 
     private final String descricao;
     private final boolean alteraDados;

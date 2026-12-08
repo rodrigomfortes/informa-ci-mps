@@ -2,6 +2,7 @@ package informaci.controle;
 
 import informaci.entidade.DadosDaPublicacao;
 import informaci.entidade.DadosDoUsuario;
+import informaci.entidade.MudancaDeSituacaoInvalidaException;
 import informaci.entidade.Papel;
 import informaci.entidade.Publicacao;
 import informaci.entidade.RegistroDeAuditoria;
@@ -41,6 +42,11 @@ import java.util.UUID;
  * {@link NotificadorDeOperacoes}, que repassa o aviso aos observadores
  * inscritos aqui: o {@link GerenciadorDeAcessos} (RF12) e o
  * {@link GerenciadorDeAuditoria} (RF15).
+ *
+ * <p><strong>State:</strong> {@link #bloquearUsuario} e
+ * {@link #desbloquearUsuario} mudam a situação do usuário (ativo ou
+ * bloqueado); as regras de cada situação ficam nas classes de
+ * {@link informaci.entidade.SituacaoDoUsuario}, não aqui.
  *
  * <p>Recebe também um {@link ServicoDeLog} e o repassa aos gerentes. A
  * biblioteca de log concreta fica isolada atrás desse contrato (padrão
@@ -162,6 +168,28 @@ public final class FacadeSingletonController {
      */
     public void removerUsuario(UUID id) {
         invocador.executar(new RemoverUsuarioComando(usuarios, publicacoes, notificador, id));
+    }
+
+    /**
+     * Bloqueia o usuário, que deixa de poder publicar (UC10). O que pode ou
+     * não ser feito em cada situação fica nas classes de situação (padrão
+     * State).
+     *
+     * @throws UsuarioNaoEncontradoException      se não houver usuário com essa identidade
+     * @throws MudancaDeSituacaoInvalidaException se o usuário já estiver bloqueado
+     */
+    public Usuario bloquearUsuario(UUID id) {
+        return invocador.executar(new BloquearUsuarioComando(usuarios, notificador, id));
+    }
+
+    /**
+     * Desbloqueia o usuário, que volta a ser ativo (UC10).
+     *
+     * @throws UsuarioNaoEncontradoException      se não houver usuário com essa identidade
+     * @throws MudancaDeSituacaoInvalidaException se o usuário já estiver ativo
+     */
+    public Usuario desbloquearUsuario(UUID id) {
+        return invocador.executar(new DesbloquearUsuarioComando(usuarios, notificador, id));
     }
 
     // ---- Publicações ----
