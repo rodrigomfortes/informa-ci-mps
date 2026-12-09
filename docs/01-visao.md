@@ -22,7 +22,7 @@ A documentação é viva: cada mudança de requisito passa por uma *change* do O
 | `docs/05-analise.md` | Diagrama de classes de análise |
 | `docs/06-interface/` | Rascunhos de tela |
 | `docs/07-arquitetura/` | Arquitetura e decisões (ADRs) |
-| `docs/08-projeto.md` | Pacotes, diagrama de classes de projeto e padrões |
+| `docs/08-projeto.md` | Pacotes, modelo C4 (com o diagrama de classes de projeto) e padrões |
 | `openspec/changes/` | Mudanças propostas nos requisitos, ainda não incorporadas |
 
 ### 1.3 Documentos relacionados

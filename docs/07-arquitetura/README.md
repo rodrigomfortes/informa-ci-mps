@@ -26,5 +26,5 @@
 | NF-CON-01 | `IOException` é convertida em `PersistenciaException`, capturada pela tela ou pela inicialização, que informa o usuário e continuam em execução | `persistencia`, `fronteira`, `Aplicacao` |
 | NF-CON-02 | Arquivo binário regravado a cada cadastro, guardando os usuários na ordem de inserção | `UsuarioRepositorioEmArquivo` |
 | NF-MAN-01 | Interfaces `UsuarioRepositorio`, `PublicacaoRepositorio` e `FabricaDeRepositorios` no pacote `controle`; a fábrica concreta é escolhida em `Aplicacao` por `TipoDeArmazenamento` | [ADR-0001](adr/0001-persistencia-substituivel.md), [ADR-0003](adr/0003-repository-e-fabrica-de-repositorios.md) |
-| NF-MAN-02 | Testes JUnit por cenário das specs | [`08-projeto.md` §4](../08-projeto.md#4-rastreabilidade-cenário--teste) |
+| NF-MAN-02 | Testes JUnit por cenário das specs | [`08-projeto.md` §5](../08-projeto.md#5-rastreabilidade-cenário--teste) |
 | NF-HSW-01 | Só a biblioteca padrão do Java 21; JUnit com escopo de teste no `pom.xml` | `pom.xml` |
