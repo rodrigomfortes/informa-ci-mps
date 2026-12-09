@@ -2,6 +2,7 @@ package informaci.controle;
 
 import informaci.entidade.EmailInvalidoException;
 import informaci.entidade.LoginInvalidoException;
+import informaci.entidade.MudancaDeSituacaoInvalidaException;
 import informaci.entidade.NomeInvalidoException;
 import informaci.entidade.DadosDoUsuario;
 import informaci.entidade.Papel;
@@ -124,6 +125,35 @@ public class GerenciadorDeUsuarios {
         buscarPorId(id);
         repositorio.remover(id);
         log.info("Usuário removido: " + id);
+    }
+
+    /**
+     * Bloqueia o usuário: ele continua cadastrado, mas não pode publicar
+     * enquanto estiver bloqueado (UC10).
+     *
+     * @return o usuário bloqueado
+     * @throws UsuarioNaoEncontradoException      se não houver usuário com essa identidade
+     * @throws MudancaDeSituacaoInvalidaException se o usuário já estiver bloqueado
+     */
+    public Usuario bloquear(UUID id) {
+        Usuario bloqueado = buscarPorId(id).bloquear();
+        repositorio.salvar(bloqueado);
+        log.info("Usuário bloqueado: " + bloqueado.getLogin() + " (" + bloqueado.getId() + ")");
+        return bloqueado;
+    }
+
+    /**
+     * Desbloqueia o usuário, que volta a ser ativo (UC10).
+     *
+     * @return o usuário ativo
+     * @throws UsuarioNaoEncontradoException      se não houver usuário com essa identidade
+     * @throws MudancaDeSituacaoInvalidaException se o usuário já estiver ativo
+     */
+    public Usuario desbloquear(UUID id) {
+        Usuario ativo = buscarPorId(id).desbloquear();
+        repositorio.salvar(ativo);
+        log.info("Usuário desbloqueado: " + ativo.getLogin() + " (" + ativo.getId() + ")");
+        return ativo;
     }
 
     public int quantidade() {

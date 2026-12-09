@@ -55,6 +55,16 @@ public class GerenciadorDePublicacoes {
     }
 
     /**
+     * Publicações do feed que atendem ao critério informado, na mesma ordem
+     * do feed. O critério é uma estratégia (padrão Strategy): este método não
+     * sabe se a busca é por palavra-chave, categoria ou autor.
+     */
+    public List<Publicacao> buscar(EstrategiaDeBusca estrategia) {
+        Objects.requireNonNull(estrategia, "O critério de busca é obrigatório.");
+        return listarFeed().stream().filter(estrategia::atende).toList();
+    }
+
+    /**
      * @throws PublicacaoNaoEncontradaException se não houver publicação com essa identidade
      */
     public Publicacao buscarPorId(UUID id) {

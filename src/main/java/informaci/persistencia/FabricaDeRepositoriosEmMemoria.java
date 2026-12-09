@@ -1,5 +1,6 @@
 package informaci.persistencia;
 
+import informaci.controle.AuditoriaRepositorio;
 import informaci.controle.FabricaDeRepositorios;
 import informaci.controle.PublicacaoRepositorio;
 import informaci.controle.RegistroDeAcessoRepositorio;
@@ -25,5 +26,10 @@ public class FabricaDeRepositoriosEmMemoria implements FabricaDeRepositorios {
     @Override
     public RegistroDeAcessoRepositorio criarRepositorioDeAcessos() {
         return new RegistroDeAcessoRepositorioEmMemoria();
+    }
+
+    @Override
+    public AuditoriaRepositorio criarRepositorioDeAuditoria() {
+        return new AuditoriaRepositorioEmMemoria();
     }
 }

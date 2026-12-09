@@ -5,7 +5,7 @@
 
 ## 6.1 Diagrama de casos de uso
 
-O diagrama cobre todo o sistema: gerenciamento de usuários, Módulo de Notícias e Achados e Perdidos. Todos os requisitos funcionais definidos (RF01 a RF14) estão ligados a um caso de uso; a tabela de rastreabilidade abaixo mostra qual.
+O diagrama cobre todo o sistema: gerenciamento de usuários, Módulo de Notícias e Achados e Perdidos. Todos os requisitos funcionais definidos (RF01 a RF17) estão ligados a um caso de uso; a tabela de rastreabilidade abaixo mostra qual.
 
 O diagrama usa Mermaid, que o GitHub desenha direto na página. A versão em UML formal (PlantUML) está em [`casos-de-uso.puml`](casos-de-uso.puml).
 
@@ -115,15 +115,15 @@ Os 3 casos de uso mais relevantes, um do gerenciamento de usuários e dois da en
 | UC07 Editar perfil | Membro do CI | — | Visão §2.3; a especificar |
 | UC08 Alterar senha | Membro do CI | — | Visão §2.3; a especificar |
 | UC09 Excluir própria conta | Membro do CI | — | Visão §2.3; a especificar |
-| UC10 Bloquear ou desbloquear usuário | Administrador | — | Visão §2.3; a especificar |
+| UC10 Bloquear ou desbloquear usuário | Administrador | RF16, RF15 | Implementado (Projeto Final) |
 | UC11 Alterar papel | Administrador | — | Visão §2.3; a especificar |
-| UC12 Remover usuário | Administrador | RF11, NF-CON-01 | Implementado (Entrega 2), sem o registro na auditoria (UC13) |
-| UC13 Registrar ação na auditoria | Administrador | — | Visão §2.3; a especificar |
+| UC12 Remover usuário | Administrador | RF11, NF-CON-01 | Implementado (Entrega 2); registrado na auditoria (UC13) |
+| UC13 Registrar ação na auditoria | Administrador | RF15, NF-SEG-02 | Implementado (Projeto Final) |
 | UC14 Publicar publicação | Publicador | RF05, NF-CON-01, NF-MAN-01 | Implementado (Sprint 3); [detalhado](UC14-publicar-publicacao.md) |
 | UC15 Consultar feed | Visitante, Membro do CI | RF06 | Implementado (Sprint 3) |
 | UC16 Editar publicação | Publicador | RF07, NF-CON-01 | Implementado (Sprint 3); [detalhado](UC16-editar-publicacao.md) |
 | UC17 Remover publicação | Publicador | RF08, NF-CON-01 | Implementado (Sprint 3) |
-| UC18 Buscar publicações | Visitante, Membro do CI | — | Visão §2.3; a especificar |
+| UC18 Buscar publicações | Visitante, Membro do CI | RF17 | Implementado (Projeto Final) |
 | UC19 Consultar quantidade de entidades | Administrador | RF09 | Implementado (Sprint 3) |
 | UC20 Registrar item no mural | Membro do CI | — | Visão §2.3; a especificar |
 | UC21 Consultar mural | Visitante, Membro do CI | — | Visão §2.3; a especificar |

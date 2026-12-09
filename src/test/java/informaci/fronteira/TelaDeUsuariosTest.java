@@ -3,8 +3,11 @@ package informaci.fronteira;
 import informaci.entidade.DadosDaPublicacao;
 import informaci.entidade.Categoria;
 import informaci.controle.FacadeSingletonController;
+import informaci.controle.NullLog;
 import informaci.entidade.Papel;
 import informaci.controle.UsuarioRepositorio;
+import informaci.entidade.SituacaoAtiva;
+import informaci.entidade.SituacaoBloqueada;
 import informaci.persistencia.FabricaDeRepositoriosEmMemoria;
 import informaci.persistencia.UsuarioRepositorioEmMemoria;
 import org.junit.jupiter.api.AfterEach;
@@ -17,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TelaDeUsuariosTest {
@@ -34,7 +38,7 @@ class TelaDeUsuariosTest {
             public UsuarioRepositorio criarRepositorioDeUsuarios() {
                 return repositorio;
             }
-        });
+        }, new NullLog());
     }
 
     @AfterEach
@@ -107,7 +111,7 @@ class TelaDeUsuariosTest {
 
         String saida = executar("2", "0");
 
-        assertTrue(saida.contains("anasouza | Ana Souza | ana@academico.ufpb.br | MEMBRO"));
+        assertTrue(saida.contains("anasouza | Ana Souza | ana@academico.ufpb.br | MEMBRO | Ativo"));
     }
 
     @Test
@@ -166,5 +170,39 @@ class TelaDeUsuariosTest {
 
         assertTrue(saida.contains("Não foi possível remover: O usuário coordenacao é autor de 1 publicação(ões)"));
         assertEquals(1, repositorio.quantidade());
+    }
+
+    @Test
+    void deve_bloquear_usuario_ativo_apos_confirmacao() {
+        fachada.adicionarUsuario("Ana Souza", "ana@academico.ufpb.br", "anasouza", "Senha@123", Papel.MEMBRO);
+
+        String saida = executar("5", "1", "s", "2", "0");
+
+        assertTrue(saida.contains("Bloquear o usuário anasouza? (s/n): "));
+        assertTrue(saida.contains("Usuário bloqueado: anasouza"));
+        assertTrue(saida.contains("anasouza | Ana Souza | ana@academico.ufpb.br | MEMBRO | Bloqueado"));
+        assertSame(SituacaoBloqueada.INSTANCIA, repositorio.listarTodos().get(0).getSituacao());
+    }
+
+    @Test
+    void deve_desbloquear_usuario_bloqueado_apos_confirmacao() {
+        fachada.bloquearUsuario(fachada.adicionarUsuario(
+                "Ana Souza", "ana@academico.ufpb.br", "anasouza", "Senha@123", Papel.MEMBRO).getId());
+
+        String saida = executar("5", "1", "s", "0");
+
+        assertTrue(saida.contains("Desbloquear o usuário anasouza? (s/n): "));
+        assertTrue(saida.contains("Usuário desbloqueado: anasouza"));
+        assertSame(SituacaoAtiva.INSTANCIA, repositorio.listarTodos().get(0).getSituacao());
+    }
+
+    @Test
+    void deve_cancelar_o_bloqueio_quando_a_resposta_nao_e_s() {
+        fachada.adicionarUsuario("Ana Souza", "ana@academico.ufpb.br", "anasouza", "Senha@123", Papel.MEMBRO);
+
+        String saida = executar("5", "1", "n", "0");
+
+        assertTrue(saida.contains("Operação cancelada."));
+        assertSame(SituacaoAtiva.INSTANCIA, repositorio.listarTodos().get(0).getSituacao());
     }
 }

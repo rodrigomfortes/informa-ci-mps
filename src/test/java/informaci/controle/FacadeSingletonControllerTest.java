@@ -9,6 +9,8 @@ import informaci.entidade.DadosDaPublicacao;
 import informaci.entidade.Papel;
 import informaci.entidade.Publicacao;
 import informaci.entidade.PublicacaoInvalidaException;
+import informaci.persistencia.AuditoriaRepositorioEmMemoria;
+import informaci.persistencia.FabricaDeRepositoriosEmMemoria;
 import informaci.persistencia.PersistenciaException;
 import informaci.persistencia.PublicacaoRepositorioEmMemoria;
 import informaci.persistencia.RegistroDeAcessoRepositorioEmMemoria;
@@ -31,8 +33,7 @@ class FacadeSingletonControllerTest {
 
     @BeforeEach
     void inicializarFachada() {
-        fachada = FacadeSingletonController.inicializar(new UsuarioRepositorioEmMemoria(),
-                new PublicacaoRepositorioEmMemoria(), new RegistroDeAcessoRepositorioEmMemoria());
+        fachada = FacadeSingletonController.inicializar(new FabricaDeRepositoriosEmMemoria(), new NullLog());
     }
 
     @AfterEach
@@ -49,8 +50,7 @@ class FacadeSingletonControllerTest {
     @Test
     void deve_recusar_uma_segunda_inicializacao() {
         assertThrows(IllegalStateException.class, () -> FacadeSingletonController.inicializar(
-                new UsuarioRepositorioEmMemoria(), new PublicacaoRepositorioEmMemoria(),
-                new RegistroDeAcessoRepositorioEmMemoria()));
+                new FabricaDeRepositoriosEmMemoria(), new NullLog()));
     }
 
     @Test
@@ -64,9 +64,25 @@ class FacadeSingletonControllerTest {
     void deve_recusar_repositorio_nulo() {
         FacadeSingletonController.encerrar();
 
+        FabricaDeRepositorios fabricaSemUsuarios = new FabricaDeRepositoriosEmMemoria() {
+            @Override
+            public UsuarioRepositorio criarRepositorioDeUsuarios() {
+                return null;
+            }
+        };
+
         assertThrows(NullPointerException.class,
-                () -> FacadeSingletonController.inicializar(null, new PublicacaoRepositorioEmMemoria(),
-                        new RegistroDeAcessoRepositorioEmMemoria()));
+                () -> FacadeSingletonController.inicializar(fabricaSemUsuarios, new NullLog()));
+        assertThrows(IllegalStateException.class, FacadeSingletonController::getInstancia);
+    }
+
+    @Test
+    void deve_recusar_log_nulo() {
+        FacadeSingletonController.encerrar();
+
+        assertThrows(NullPointerException.class,
+                () -> FacadeSingletonController.inicializar(new FabricaDeRepositoriosEmMemoria(), null));
+        assertThrows(IllegalStateException.class, FacadeSingletonController::getInstancia);
     }
 
     @Test
@@ -87,9 +103,14 @@ class FacadeSingletonControllerTest {
             public RegistroDeAcessoRepositorio criarRepositorioDeAcessos() {
                 return new RegistroDeAcessoRepositorioEmMemoria();
             }
+
+            @Override
+            public AuditoriaRepositorio criarRepositorioDeAuditoria() {
+                return new AuditoriaRepositorioEmMemoria();
+            }
         };
 
-        FacadeSingletonController criada = FacadeSingletonController.inicializar(fabrica);
+        FacadeSingletonController criada = FacadeSingletonController.inicializar(fabrica, new NullLog());
         criada.adicionarUsuario("Coordenação", "coordenacao@ci.ufpb.br", "coordenacao", SENHA, Papel.PUBLICADOR);
         criada.publicar("coordenacao@ci.ufpb.br", COMUNICADO);
 
@@ -102,7 +123,7 @@ class FacadeSingletonControllerTest {
         FacadeSingletonController.encerrar();
 
         assertThrows(NullPointerException.class,
-                () -> FacadeSingletonController.inicializar((FabricaDeRepositorios) null));
+                () -> FacadeSingletonController.inicializar(null, new NullLog()));
     }
 
     @Test
@@ -111,7 +132,7 @@ class FacadeSingletonControllerTest {
         PersistenciaException falha = new PersistenciaException("usuários ilegíveis", null);
 
         assertSame(falha, assertThrows(PersistenciaException.class,
-                () -> FacadeSingletonController.inicializar(fabricaQueFalha(falha, null))));
+                () -> FacadeSingletonController.inicializar(fabricaQueFalha(falha, null), new NullLog())));
         assertThrows(IllegalStateException.class, FacadeSingletonController::getInstancia);
     }
 
@@ -121,7 +142,7 @@ class FacadeSingletonControllerTest {
         PersistenciaException falha = new PersistenciaException("publicações ilegíveis", null);
 
         assertSame(falha, assertThrows(PersistenciaException.class,
-                () -> FacadeSingletonController.inicializar(fabricaQueFalha(null, falha))));
+                () -> FacadeSingletonController.inicializar(fabricaQueFalha(null, falha), new NullLog())));
         assertThrows(IllegalStateException.class, FacadeSingletonController::getInstancia);
     }
 
@@ -130,9 +151,9 @@ class FacadeSingletonControllerTest {
         FacadeSingletonController.encerrar();
         PersistenciaException falha = new PersistenciaException("usuários ilegíveis", null);
         assertThrows(PersistenciaException.class,
-                () -> FacadeSingletonController.inicializar(fabricaQueFalha(falha, null)));
+                () -> FacadeSingletonController.inicializar(fabricaQueFalha(falha, null), new NullLog()));
 
-        FacadeSingletonController criada = FacadeSingletonController.inicializar(fabricaQueFalha(null, null));
+        FacadeSingletonController criada = FacadeSingletonController.inicializar(fabricaQueFalha(null, null), new NullLog());
 
         assertSame(criada, FacadeSingletonController.getInstancia());
     }
@@ -142,7 +163,7 @@ class FacadeSingletonControllerTest {
         PersistenciaException naoDeveriaSerLancada = new PersistenciaException("não deveria ler", null);
 
         assertThrows(IllegalStateException.class, () -> FacadeSingletonController.inicializar(
-                fabricaQueFalha(naoDeveriaSerLancada, naoDeveriaSerLancada)));
+                fabricaQueFalha(naoDeveriaSerLancada, naoDeveriaSerLancada), new NullLog()));
     }
 
     /** Fábrica em memória que lança a falha indicada (se não for nula) ao criar cada repositório. */
@@ -168,6 +189,11 @@ class FacadeSingletonControllerTest {
             @Override
             public RegistroDeAcessoRepositorio criarRepositorioDeAcessos() {
                 return new RegistroDeAcessoRepositorioEmMemoria();
+            }
+
+            @Override
+            public AuditoriaRepositorio criarRepositorioDeAuditoria() {
+                return new AuditoriaRepositorioEmMemoria();
             }
         };
     }

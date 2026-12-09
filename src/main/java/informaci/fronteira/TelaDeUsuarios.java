@@ -7,9 +7,11 @@ import informaci.controle.UsuarioNaoEncontradoException;
 import informaci.entidade.DadosDoUsuario;
 import informaci.entidade.EmailInvalidoException;
 import informaci.entidade.LoginInvalidoException;
+import informaci.entidade.MudancaDeSituacaoInvalidaException;
 import informaci.entidade.NomeInvalidoException;
 import informaci.entidade.Papel;
 import informaci.entidade.SenhaInvalidaException;
+import informaci.entidade.SituacaoBloqueada;
 import informaci.entidade.Usuario;
 
 import java.io.PrintStream;
@@ -18,7 +20,8 @@ import java.util.Objects;
 import java.util.Scanner;
 
 /**
- * Interface de console para o CRUD de usuários: adicionar, listar, editar e remover.
+ * Interface de console para o CRUD de usuários (adicionar, listar, editar e
+ * remover) e para bloquear ou desbloquear um usuário (UC10).
  *
  * <p>Não contém regra de negócio: apenas coleta os dados, repassa à
  * {@link FacadeSingletonController} e traduz as exceções lançadas em mensagens
@@ -52,12 +55,14 @@ public class TelaDeUsuarios {
             console.escrever("2 - Listar usuários");
             console.escrever("3 - Editar usuário");
             console.escrever("4 - Remover usuário");
+            console.escrever("5 - Bloquear ou desbloquear usuário");
             console.escrever("0 - Voltar");
             switch (console.ler("Opção: ").trim()) {
                 case "1" -> adicionar();
                 case "2" -> listar();
                 case "3" -> editar();
                 case "4" -> remover();
+                case "5" -> bloquearOuDesbloquear();
                 case "0" -> {
                     return;
                 }
@@ -145,6 +150,38 @@ public class TelaDeUsuarios {
     }
 
     /**
+     * Bloqueia o usuário escolhido se ele estiver ativo, ou o desbloqueia se
+     * estiver bloqueado (UC10), após confirmação. A regra de cada situação
+     * fica na camada de negócio (padrão State); a tela só escolhe a pergunta.
+     */
+    private void bloquearOuDesbloquear() {
+        Usuario usuario = escolherUsuario();
+        if (usuario == null) {
+            return;
+        }
+        boolean bloquear = !(usuario.getSituacao() instanceof SituacaoBloqueada);
+        String acao = bloquear ? "Bloquear" : "Desbloquear";
+        String resposta = console.ler(acao + " o usuário " + usuario.getLogin() + "? (s/n): ").trim();
+        if (!resposta.equalsIgnoreCase("s")) {
+            console.escrever("Operação cancelada.");
+            return;
+        }
+        try {
+            if (bloquear) {
+                fachada.bloquearUsuario(usuario.getId());
+                console.escrever("Usuário bloqueado: " + usuario.getLogin());
+            } else {
+                fachada.desbloquearUsuario(usuario.getId());
+                console.escrever("Usuário desbloqueado: " + usuario.getLogin());
+            }
+        } catch (MudancaDeSituacaoInvalidaException | UsuarioNaoEncontradoException e) {
+            console.escrever("Não foi possível " + acao.toLowerCase() + ": " + e.getMessage());
+        } catch (RuntimeException e) {
+            console.escrever("Falha ao armazenar a situação do usuário: " + e.getMessage());
+        }
+    }
+
+    /**
      * Lista os usuários numerados e devolve o escolhido.
      *
      * @return o usuário escolhido, ou {@code null} se não houver nenhum, se o
@@ -180,8 +217,8 @@ public class TelaDeUsuarios {
     }
 
     private static String formatar(Usuario usuario) {
-        return "%s | %s | %s | %s".formatted(
-                usuario.getLogin(), usuario.getNome(), usuario.getEmail(), usuario.getPapel());
+        return "%s | %s | %s | %s | %s".formatted(usuario.getLogin(), usuario.getNome(),
+                usuario.getEmail(), usuario.getPapel(), usuario.getSituacao().getDescricao());
     }
 
     private Papel lerPapel() {

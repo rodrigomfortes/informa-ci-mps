@@ -34,6 +34,7 @@ usuarios.bin
 node_modules/
 publicacoes.bin
 acessos.bin
+auditoria.bin
 relatorio-de-acessos.*
 
 # Log da aplicação
